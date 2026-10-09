@@ -1,0 +1,71 @@
+NOVA 16
+================================================================================
+
+  _
+>(.)__  <- This is Duckinson. He will be a friendly point of reference at times.
+ (___/     if I say "Go meet Duckinson ahead" this is the duck I mean.
+
+They are sort of like a bookmark in a sense.
+
+Registers
+--------------------------------------------------------------------------------
+
+For simplicity, outputs will usually default to A, with B as the usual 2nd
+operand.
+
+Note that there is more registers than just A and B, they are just the main
+focus.
+
+Name Num  Description
+A    0    Accumulator, the main register in focus, the default output.
+B    1    Secondary register, used as the 2nd operand for a lot of instructions.
+R0   2    Free to use however
+R1   3    Free to use however
+R2   4    Free to use however
+R3   5    Free to use however
+I    6    Index, used similar to i in for loops. Very useful.
+
+Operators
+--------------------------------------------------------------------------------
+
+Opcode Name Description
+
+00000  NOP   do nothing
+
+0001   JMP  jump to address, immediate relative
+00010  JZ   jump if index is zero, immediate relative
+00011  JC   jump if carry, immediate relative
+00100  JL   jump and link, immediate relative
+00101  RET  return to link
+00110  JLR  jump and link to address in register
+00111  JR   jump to address in register
+
+01000  MV   copies reg 1 to reg 2
+01010  SWP  swaps reg 1 and reg 2
+
+01011  ST   store A to address immediate
+01100  LD   set A to address immediate
+01101  STR  store A to address in register
+01110  LDR  set A to address in register
+
+01111  CLR  clear chosen register
+10000  INC  increment or decrement (via negative value) by immediate
+
+10010  ADD  add B to A
+10011  SUB  subtract B from A
+10100  AND  A = A AND B
+10101  OR   A = A OR  B
+10110  XOR  A = A XOR B
+10111  NOT  A = NOT A
+11000  SHL  shift reg left
+11001  SHR  shift reg right
+11010  MUL  multiply A by B
+
+11011  ADDI add immediate to A
+
+11100  JNZ  jump if index is not zero, immediate relative
+11101  JAZ  jump if A is zero
+
+11110  HLT  stop clock, turn off the computer.
+
+
