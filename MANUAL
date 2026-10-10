@@ -63,8 +63,8 @@ Opcode Name Description
 
 11011  ADDI add immediate to A
 
-11100  JNZ  jump if index is not zero, immediate relative
-11101  JAZ  jump if A is zero
+11100  JANZ jump if A is not zero, immediate relative
+11101  JAZ  jump if A is zero, immediate relative
 
 11110  HLT  stop clock, turn off the computer.
 
