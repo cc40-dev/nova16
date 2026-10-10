@@ -32,7 +32,7 @@ Opcode Name Description
 
 00000  NOP   do nothing
 
-0001   JMP  jump to address, immediate relative
+00001  JMP  jump to address, immediate relative
 00010  JZ   jump if index is zero, immediate relative
 00011  JC   jump if carry, immediate relative
 00100  JL   jump and link, immediate relative
@@ -41,7 +41,6 @@ Opcode Name Description
 00111  JR   jump to address in register
 
 01000  MV   copies reg 1 to reg 2
-01010  SWP  swaps reg 1 and reg 2
 
 01011  ST   store A to address immediate
 01100  LD   set A to address immediate
