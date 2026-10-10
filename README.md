@@ -1,4 +1,5 @@
 ![Nova 16 Logo](./images/nova16_logo_hi_res.png)
+
 Nova 16 is a 16 bit custom computer architecture with a functional assembler and
 an emulator (WIP, emulator non functional)
 
