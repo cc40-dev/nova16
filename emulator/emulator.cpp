@@ -5,6 +5,7 @@
 #include <iostream>
 #include <string>
 #include <cstdint>
+#include <filesystem>
 
 int main(int argc, char *argv[]) {
 
@@ -40,7 +41,7 @@ int main(int argc, char *argv[]) {
 
   uint16_t memory[65535]{};
   uint16_t registers[7]{};
-  uint16_t program_counter = 2048; // bootstraps to 2048
+  uint16_t program_counter = 2048; // program starts at 2048
   bool carry = false;
   bool clock = true;
 
@@ -58,8 +59,17 @@ int main(int argc, char *argv[]) {
       return 1;
     }
 
-    uint16_t* disc_area = &memory[2048];
-    input_file.read(reinterpret_cast<char*>(disc_area), 16384 * sizeof(uint16_t));
+    uint16_t* disc_address = &memory[2048];
+    input_file.read(reinterpret_cast<char*>(disc_address), 16384 * sizeof(uint16_t));
+  }
+
+  { // Loading BIOS
+    std::filesystem::path bios_path = std::filesystem::path(argv[0]).parent_path() / "bios.bin";
+    std::ifstream bios_file(bios_path, std::ios::binary);
+    if (!bios_file.is_open()) {
+      std::cerr << "Could not open BIOS";
+      return 1;
+    }
   }
 
   while(clock) {}

@@ -1,5 +1,5 @@
 #include <cstdint>
-namespace OpCode{
+namespace Op{
 enum : uint16_t{
   NOP   = 0b00000,
   JMP   = 0b00001,
@@ -31,7 +31,7 @@ enum : uint16_t{
   HLT   = 0b11110,
 };
 }
-namespace Register{
+namespace Reg{
 enum : uint16_t{
   A  = 0,
   B  = 1,
