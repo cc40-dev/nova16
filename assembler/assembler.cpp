@@ -9,8 +9,8 @@
 #include <vector>
 
 static const std::unordered_map<std::string, uint16_t> regname_to_num{
-    {"A", 0},  {"B", 1},  {"R0", 2}, {"R1", 3},
-    {"R2", 4}, {"R3", 5}, {"I", 6},  {"L", 7}};
+    {"A", 0},  {"B", 1},  {"C", 2}, {"D", 3},
+    {"E", 4}, {"F", 5}, {"I", 6},  {"L", 7}};
 
 static const std::unordered_map<std::string, OperatorInfo> opname_to_info{
     {"NOP", {0b00000, 0, 0}},  {"JMP", {0b00001, 1, 0}},
@@ -32,6 +32,13 @@ static const std::unordered_map<std::string, OperatorInfo> opname_to_info{
 void syntax_error(std::string snippet) {
   std::cerr << "Invalid syntax: " << snippet << '\n';
 }
+
+struct LineData {
+  std::string line;
+  std::vector<std::string> tokens;
+  bool is_label;
+  std::string label_name;
+};
 
 int main(int argc, char *argv[]) {
 
@@ -56,22 +63,18 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  std::ofstream output_file(output_path, std::ios::binary);
-  if (!output_file.is_open()) {
-    std::cerr << "Could not open output file: " << output_path << std::endl;
-    return 1;
-  }
+  std::vector<LineData> lines;
+  std::unordered_map<std::string, uint16_t> label_to_addr;
+  uint16_t current_addr = 0;
 
-  // TODO: Ideally I want to add support for labels soon, as well as
-  //       raw data insertion.
-
+  // first pass: split lines into tokens and determine labels
   std::string line;
   while (std::getline(input_file, line)) {
-    uint16_t instruction;
+    LineData ld;
+    ld.line = line;
+    ld.is_label = false;
+    
     std::string current_token;
-    std::vector<std::string> tokens;
-
-    // hashtags for comments, and tokens in lines are space seperated.
     for (char c : line) {
       bool comment = false;
       switch (c) {
@@ -80,7 +83,7 @@ int main(int argc, char *argv[]) {
         break;
       case ' ':
         if (current_token != "") {
-          tokens.push_back(current_token);
+          ld.tokens.push_back(current_token);
         }
         current_token = "";
         break;
@@ -88,44 +91,76 @@ int main(int argc, char *argv[]) {
         current_token += c;
         break;
       }
-      if (comment) {
-        break;
-      }
+      if (comment) break;
     }
-    if (current_token != "") {
-      tokens.push_back(current_token);
-    }
-    if (tokens.empty()) {
+    if (current_token != "") ld.tokens.push_back(current_token);
+    if (ld.tokens.empty()) continue;
+
+    if (ld.tokens[0].back() == ':') {
+      ld.is_label = true;
+      ld.label_name = ld.tokens[0].substr(0, ld.tokens[0].length() - 1);
+      label_to_addr[ld.label_name] = current_addr;
+      lines.push_back(ld);
       continue;
     }
+
+    lines.push_back(ld);
+    current_addr += 1; 
+  }
+
+  // second pass: assembler machine code
+  std::ofstream output_file(output_path, std::ios::binary);
+  if (!output_file.is_open()) {
+    std::cerr << "Could not open output file: " << output_path << std::endl;
+    return 1;
+  }
+
+  uint16_t pc = 0;
+  for (const auto& ld : lines) {
+    if (ld.is_label) continue;
+    
+    const auto& tokens = ld.tokens;
+    
+    if (tokens[0] == ".include") {
+      std::ifstream include_file(tokens[1], std::ios::binary);
+      if (!include_file.is_open()) {
+        std::cerr << "Could not open include file: " << tokens[1] << std::endl;
+        return 1;
+      }
+      output_file << include_file.rdbuf();
+      // TODO: need to update PC based on included file size.
+      continue;
+    }
+
     if (!opname_to_info.contains(tokens[0])) {
-      syntax_error(line);
+      syntax_error(ld.line);
       return 1;
     }
     const auto &opinfo = opname_to_info.at(tokens[0]);
-    // opcode goes to first 5 bits of instruction
-    instruction = opinfo.opcode << 11;
-
-    // in nova16 the instruction either has an immediate or registers not both
-    // this checks if its going to expect registers or immediate value
+    uint16_t instruction = opinfo.opcode << 11;
 
     if (opinfo.immediate_count) {
       if (tokens.size() != 2) {
-        syntax_error(line);
+        syntax_error(ld.line);
         return 1;
       }
+      
       int immediate_int;
-      try {
-        immediate_int = std::stoi(tokens[1]);
-      } catch (const std::exception &) {
-        syntax_error(line);
-        return 1;
+      if (label_to_addr.contains(tokens[1])) {
+        // calculate address relative to label
+        int target = label_to_addr[tokens[1]];
+        immediate_int = target - (pc + 1); // assuming immediate is relative to PC+1
+      } else {
+        try {
+          immediate_int = std::stoi(tokens[1], nullptr, 0);
+        } catch (const std::exception &) {
+          syntax_error(ld.line);
+          return 1;
+        }
       }
 
-      // allows signed or unsigned immediate input but converts it to 11 bit
-      // format before putting in instruction
       if (immediate_int > 2047 || immediate_int < -1024) {
-        syntax_error(line);
+        syntax_error(ld.line);
         return 1;
       } else if (immediate_int < 0) {
         instruction |= static_cast<uint16_t>(2048 + immediate_int);
@@ -134,13 +169,12 @@ int main(int argc, char *argv[]) {
       }
     } else {
       if (tokens.size() != opinfo.reg_count + 1) {
-        syntax_error(line);
+        syntax_error(ld.line);
         return 1;
       }
-      // if no registers it doesnt do this loop
       for (int i = 1; i < opinfo.reg_count + 1; i++) {
         if (!regname_to_num.contains(tokens[i])) {
-          syntax_error(line);
+          syntax_error(ld.line);
           return 1;
         }
         instruction |= regname_to_num.at(tokens[i])
@@ -148,11 +182,10 @@ int main(int argc, char *argv[]) {
       }
     }
 
-    // write instruction to file
     output_file.write(reinterpret_cast<const char *>(&instruction), 2);
+    pc++;
   }
 
   std::cout << "Assembled to " << output_path << '\n';
-
   return 0;
 }
