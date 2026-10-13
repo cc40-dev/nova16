@@ -7,23 +7,24 @@ NOVA 16
 
 They are sort of like a bookmark in a sense.
 
+CPU ARCHITECTURE
+================================================================================
+
 Registers
 --------------------------------------------------------------------------------
 
-For simplicity, outputs will usually default to A, with B as the usual 2nd
-operand.
-
-Note that there is more registers than just A and B, they are just the main
-focus.
+I can add the ability easily to address more than 8 registers, but I feel like
+that would be less fun. It removes limitations.
 
 Name Num  Description
 A    0    Accumulator, the main register in focus, the default output.
 B    1    Secondary register, used as the 2nd operand for a lot of instructions.
-R0   2    Free to use however
-R1   3    Free to use however
-R2   4    Free to use however
-R3   5    Free to use however
+C    2    Free to use however
+D    3    Free to use however
+E    4    Free to use however
+F    5    Free to use however
 I    6    Index, used similar to i in for loops. Very useful.
+L    7    Link register
 
 Operators
 --------------------------------------------------------------------------------
@@ -35,31 +36,31 @@ Opcode Name Description
 00001  JMP  jump to address, immediate relative
 00010  JZ   jump if index is zero, immediate relative
 00011  JC   jump if carry, immediate relative
-00100  JL   jump and link, immediate relative
+00100  JL   jump and link, immediate
 00101  RET  return to link
 00110  JLR  jump and link to address in register
 00111  JR   jump to address in register
 
 01000  MV   copies reg 1 to reg 2
+01001  SWP  swaps reg 1 and reg 2
 
 01011  ST   store A to address immediate
 01100  LD   set A to address immediate
-01101  STR  store A to address in register
-01110  LDR  set A to address in register
+01101  STR  store reg 1 to address in reg 2
+01110  LDR  set reg 1 to address in reg 2
 
 01111  CLR  clear chosen register
 10000  INC  increment or decrement (via negative value) by immediate
 
-10010  ADD  add B to A
-10011  SUB  subtract B from A
-10100  AND  A = A AND B
-10101  OR   A = A OR  B
-10110  XOR  A = A XOR B
-10111  NOT  A = NOT A
-11000  SHL  shift reg left
-11001  SHR  shift reg right
-11010  MUL  multiply A by B
-
+10010  ADD  reg1 + reg2 to A, the following also go to A
+10011  SUB  reg1 - reg2
+10100  AND  reg1 AND reg2
+10101  OR   reg1 OR  reg2
+10110  XOR  reg1 XOR reg2
+10111  NOT  NOT reg1
+11000  SHL  shift A left by immediate, logical
+11001  SHR  shift A right by immediate, logical
+11010  MUL  multiply reg1 by reg2
 11011  ADDI add immediate to A
 
 11100  JANZ jump if A is not zero, immediate relative
@@ -67,4 +68,105 @@ Opcode Name Description
 
 11110  HLT  stop clock, turn off the computer.
 
+MEMORY MAP
+================================================================================
 
+Immediate Space (0x0000 - 0x07ff)
+--------------------------------------------------------------------------------
+
+Input (All external factors are input, not just user input)
+................................................................................
+
+0x0000 - 0x0003 | Keyboard input bits (1 bit per key), in order of chars
+                  (char 1 starting at bit 0)
+
+0x0004 - 0x0005 | Last key pressed and last key released, in order of chars and
+                  then shift, ctrl, and esc. Last bit is 1 if no current press
+                  for last key pressed.
+
+0x0006 - 0x0007 | Mouse X and Y position
+
+0x0008          | Mouse clicks left, right, middle as the bits 0, 1, and 2
+
+0x0009          | Time in 1/240th of second intervals
+
+0x000a          | Random number (used for randomness)
+
+0x000b - 0x000f | Unused for future usage
+
+Output
+................................................................................
+
+0x001a          | Cartridge bank switching, 65535 banks
+
+0x001b          | Display banking, 4 banks
+
+0x001c          | Font banking
+
+0x001d          | Sound effect trigger, writing to this plays a sound effect
+                  first 6 bits are pitch, and speed, next 6 are sound id,
+                  then 4 for volume
+
+0x001e - 0x0031 | 4 wavetable audio channels of 5 words each:
+                  4 words for 4 bit depth wavetable with 16 steps
+                  1 word split between 8 bit pitch, 4 bit volume, and 4 bit
+                  softness (that is in order of bits)
+
+0x0032 - 0x0069 | 4 FM synthesis channels, 14 words each:
+                    4 Operators per channel (3 words each):
+                      Word 1:
+                        4 bits frequency multiplier (0 is 0.5)
+                        3 bits detune
+                        7 bits volume
+                      Word 2:
+                        5 bit attack and 5 bit decay
+                      Word 3:
+                        4 bit sustain
+                        4 bit release
+                        3 bit feedback (operator 4 only, self moodulation)
+                      operator 1 is the last one that is connected to final sound
+                    2 words for controlling how these interact
+                      Word 1:
+                        3 bit octave selection
+                        11 bit frequency within that octave
+                      Word 2:
+                        3 bit algorithm
+                        4 bit global channel volume
+
+0x0070 - 0x007f | Unused for future use
+
+Immediate BIOS
+................................................................................
+
+0x0080 - 0x017f | 4096 * Reciprocal of 1 through 256
+
+0x0180 - 0x027f | 256 * Square root of 0 through 255
+
+0x0280 - 0x02da | 256 * Sine of 0 to 90 degrees
+
+0x02db - 0x0308 | 256 * Tangent of 0 to 45 degrees
+
+0x0309 - 0x0380 | Non Immediate BIOS function jump table
+
+Other
+................................................................................
+
+0x0381 - 0x0400 | Font for characters 1 to 64 (2 words per character), can be
+                  banked
+
+0x0401 - 0x0410 | Parameters, for functions, to keep things predictable.
+                  Technically can be used as free memory but to be honest I
+                  don't recommend using it for that.
+
+0x0411 - 0x07ff | Immediate free to use memory (super valuable, easy access)
+
+Non-Immediate Space (0x0800 - 0xffff)
+--------------------------------------------------------------------------------
+
+0x0800 - 0x47ff | Cartridge, can be banked
+
+0x4800 - 0x67ff | Non immediate BIOS, mainly functions such as draw or print
+
+0x6800 - 0xc3ff | Non immediate free to use memory
+
+0xc400 - 0xffff | Display, can be banked
