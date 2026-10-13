@@ -1,0 +1,50 @@
+################################################################################
+# render_pixel
+# renders a single pixel
+# params:
+# 1 - pos x
+# 2 - pos y
+# 3 - color
+################################################################################
+
+CLR A
+NOT A
+SWP A B # B holds coordinate (0, 0) in accordance to the display
+LD 0x0401
+SWP A B
+SUB A B
+SWP A B # B holds (x, 0)
+CLR A
+ADDI 320
+SWP C # C holds 320
+LD 0x0402
+SHR 6
+ST 0x001b # display bank set in accordance to y
+LD 0x0402
+SHL 10
+SHR 10 # A is now y % 64
+MUL A C
+SWP A B
+SUB A B
+SWP A B # final coordinate is now in B (x, y % 64)
+LD 0x0403 # load color
+ST A B # store said color in the display coordinate
+
+RET # return
+
+# print_char
+# prints a single character
+# params:
+# 1 - char
+# 2 - pos X
+# 3 - pos Y
+# 4 - color
+
+CLR A
+ADDI 1
+SHL 15
+SWP B
+LD 0x0403
+MV A C
+SHR 6
+LDI 0x001b

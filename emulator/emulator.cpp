@@ -34,7 +34,7 @@ int main(int argc, char *argv[]) {
     std::cerr << "Invalid flag\n"
               << "Flags: \n"
               << "-r\tRun disc in normal mode\n"
-              << "-d\tRun disc in debug mode\n"
+
               << "-w\tRun disc in write mode\n";
     return 1;
   }
