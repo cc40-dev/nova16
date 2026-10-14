@@ -47,7 +47,7 @@ SWP I B
 SWP A B
 # update to keep track, A holds repetitions, I holds address, and B holds color
 fdsp_inner_loop:
-LD B I
+LDR B I
 INC -1
 ADDI -1
 JANZ fdsp_inner_loop
@@ -92,7 +92,7 @@ ADD A B
 NOT A
 SWP A B
 LD 0x0403
-ST A B
+STR A B
 RET # return
 
 
