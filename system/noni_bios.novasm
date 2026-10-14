@@ -1,50 +1,156 @@
 ################################################################################
-# render_pixel
+move_dpoint_ypos:
+# move display pointer y position
+# params:
+# 1 - display pointer
+# 2 - offset (can be positive or negative)
+################################################################################
+
+LD 0x0401
+SWP A B
+CLR A
+ADDI 320
+MV A C
+SHL 6
+MV A D
+LD 0x0402
+MUL A C
+#  TODO: finish this
+
+
+################################################################################
+fill_display:
+# fills a display with a color
+# param:
+# 1 - color
+################################################################################
+
+CLR A
+ST 0x001b
+ADDI 3
+SWP A F # counter of 3 in F
+fdsp_outer_loop:
+SWP F I
+INC -1
+JZ fdsp_end
+SWP F I  # F is now 1 less
+
+CLR A
+ADDI 320
+SHL 6
+SWP A I
+CLR A
+NOT A
+SWP A B
+LD 0x0401
+SWP I B
+SWP A B
+# update to keep track, A holds repetitions, I holds address, and B holds color
+fdsp_inner_loop:
+LD B I
+INC -1
+ADDI -1
+JANZ fdsp_inner_loop
+
+LD 0x001b
+ADDI 1
+ST 0x001b
+JMP fdsp_outer_loop
+
+fdsp_end:
+RET
+
+
+################################################################################
+render_pixel:
 # renders a single pixel
 # params:
 # 1 - pos x
 # 2 - pos y
 # 3 - color
+#
+# note: this is quite slow because it calculates the display bank and address
+#       for each pixel. if the y coordinate will move a lot this is fine
+#       (for example a circle), but if writing something like rectangle, its
+#       better to iterate through display addresses and recalculate the display
+#       bank for each 
 ################################################################################
 
-CLR A
-NOT A
-SWP A B # B holds coordinate (0, 0) in accordance to the display
-LD 0x0401
-SWP A B
-SUB A B
-SWP A B # B holds (x, 0)
-CLR A
-ADDI 320
-SWP C # C holds 320
 LD 0x0402
 SHR 6
-ST 0x001b # display bank set in accordance to y
+ST 0x001b # display bank set accordingly
+CLR A
+ADDI 320
+SWP A C
 LD 0x0402
 SHL 10
-SHR 10 # A is now y % 64
+SHR 10
 MUL A C
 SWP A B
-SUB A B
-SWP A B # final coordinate is now in B (x, y % 64)
-LD 0x0403 # load color
-ST A B # store said color in the display coordinate
-
+LD 0x0401
+ADD A B
+NOT A
+SWP A B
+LD 0x0403
+ST A B
 RET # return
 
-# print_char
+
+
+################################################################################
+print_char:
 # prints a single character
 # params:
 # 1 - char
 # 2 - pos X
 # 3 - pos Y
 # 4 - color
+################################################################################
 
-CLR A
-ADDI 1
-SHL 15
-SWP B
-LD 0x0403
-MV A C
+
+LD 0x0401
 SHR 6
-LDI 0x001b
+ST 0x001c # sets font bank accordingly
+LD 0x0401
+SHL 10
+SHR 10
+ADDI 0x0381
+SWP A I # get address of bitmap for char in I
+LDR E I # word 1 of bitmap in E
+INC 1
+LDR F I # word 2 in F
+MV E A
+SHR 14
+SHL 15 # isolated  bit of if lower letter (such as p or y) bit
+JANZ print_char_render
+LD 0x0403
+ADDI 2
+ST 0x0403 # Y is now 2 more (or 2 pixels down) if lower letter
+print_char_render:
+LD 0x0402
+SWP A B
+ADDI 320
+SWP A C
+LD 0x0403
+SHL 10
+SHR 10
+MUL A C
+ADD A B
+NOT A
+SWP A I # I now holds the correct display address for first pixel
+LD 0x0403
+SHR 6
+ST 0x001b # Display is now banked correctly
+# now: A, B, C, D, are free to use while E, F are holding font bitmap
+#  TODO: Actually finish this
+#
+# pseudocode:
+# so from here, go through bits 0 to 13 of word 1 and 0 to 15 of word 2, as that is the 5x6 bitmap.
+# go through a row of 5 by loading a pixel to the display in index while using another
+# register to count that can be swapped between to count from 5 to 0.
+# then, go a row down (by re- moving back, calculating new y pos, adjusting new display banks,
+# and doing the same again.) repeat this for 6 rows in total, and there should now be a character
+# on the screen.
+RET
+
+
