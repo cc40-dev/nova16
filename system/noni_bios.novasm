@@ -1,22 +1,39 @@
+# Note: There WILL be a lot more commenting here. This is because I find
+# assembly a lot more confusing to keep track of, and also because most people
+# would as far as I'd know be confused by assembly to.
+
+# A lot of the comments are a lot like pseudocode in a way.
+
 ################################################################################
-move_dpoint_ypos:
-# move display pointer y position
+disp_goto_xy:
+# calculate display address for (x, y), also banking display while at it.
+# assumes y is between 0 and 191, and x is between 0 and 319.
 # params:
-# 1 - display pointer
-# 2 - offset (can be positive or negative)
+# 1 - y_position
+# 2 - x_position
+# results:
+# display banked accordingly
+# display address in A
 ################################################################################
 
+# set display bank accordingly
 LD 0x0401
-SWP A B
+SHR 6
+ST 0x001b
+# set B to 320
 CLR A
 ADDI 320
-MV A C
-SHL 6
-MV A D
+SWP A B
+# get 320 * (y % 64)
+LD 0x0401
+MUL A B
+SWP A C
+# get (320 * (y % 64)) + x
 LD 0x0402
-MUL A C
-#  TODO: finish this
-
+ADD A C
+# the not of (320 * (y % 64)) + x is the display address
+NOT A
+RET
 
 ################################################################################
 fill_display:
@@ -65,39 +82,79 @@ RET
 render_pixel:
 # renders a single pixel
 # params:
-# 1 - pos x
-# 2 - pos y
+# 1 - y_position
+# 2 - x_position
 # 3 - color
 #
-# note: this is quite slow because it calculates the display bank and address
-#       for each pixel. if the y coordinate will move a lot this is fine
-#       (for example a circle), but if writing something like rectangle, its
-#       better to iterate through display addresses and recalculate the display
-#       bank for each 
 ################################################################################
 
-LD 0x0402
-SHR 6
-ST 0x001b # display bank set accordingly
-CLR A
-ADDI 320
-SWP A C
-LD 0x0402
-SHL 10
-SHR 10
-MUL A C
-SWP A B
-LD 0x0401
-ADD A B
-NOT A
+JL disp_goto_xy
 SWP A B
 LD 0x0403
-STR A B
+ST A B
 RET # return
 
-
-
 ################################################################################
+render_rect_full:
+# renders a filled rectangle
+# params:
+# 1 - y_position
+# 2 - x_position
+# 3 - color
+# 4 - y_size
+# 5 - x_size
+################################################################################
+
+LD 0x0404
+SWP A E # y iterations necessary held in E at start
+LD 0x0405
+SWP A F  # x iterations necssary held in I at start (because it'd be changed
+      # the most)
+LD 0x0403
+# G holds y iterations done, I holds y iterations done (until they swap)
+
+rrec_full_outer_loop:
+CMP G E
+JC 1 # skip returning if the necessary y iterations are unfinished
+RET # RETURN IS HERE
+# increment G
+SWP G I
+INC 1
+SWP G
+# reset I
+CLR I
+CLR A
+# call function disp_goto_xy for (0, y)
+LD 0x0402 # x param set to 0
+SWP G A
+LD 0x0401 # y param set to y
+SWP G A
+# after calling the function, A will contain the address while B and C will
+# become unpredictable.
+JL disp_goto_xy
+# put color in C
+SWP A C
+LD 0x0403
+SWP A C
+
+# display address in A, x iterations in I, and color in C.
+# decrement A by 1 and increment I by 1 each time.
+# draw each pixel.
+rrec_full_inner_loop:
+# first determine if the inner loops over
+CMP I F
+JC 1
+JMP rrec_full_outer_loop
+# A is decremented because that moves display address 1 pixel in x direction,
+# while I is incremented because thats the counter for the loop.
+ADDI -1
+INC 1
+ST C A
+JMP rrec_full_inner_loop # reiterate
+# return statement is placed earlier due to how this loop works. return
+# is reached.
+
+##############################################################################
 print_char:
 # prints a single character
 # params:
