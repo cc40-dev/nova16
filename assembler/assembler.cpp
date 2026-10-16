@@ -9,8 +9,8 @@
 #include <vector>
 
 static const std::unordered_map<std::string, uint16_t> regname_to_num{
-    {"A", 0},  {"B", 1},  {"C", 2}, {"D", 3},
-    {"E", 4}, {"F", 5}, {"I", 6},  {"L", 7}};
+    {"A", 0}, {"B", 1}, {"C", 2}, {"D", 3},
+    {"E", 4}, {"F", 5}, {"G", 6}, {"I", 7}};
 
 static const std::unordered_map<std::string, OperatorInfo> opname_to_info{
     {"NOP", {0b00000, 0, 0}},  {"JMP", {0b00001, 1, 0}},
@@ -18,16 +18,16 @@ static const std::unordered_map<std::string, OperatorInfo> opname_to_info{
     {"JL", {0b00100, 1, 0}},   {"RET", {0b00101, 0, 0}},
     {"JLR", {0b00110, 0, 1}},  {"JR", {0b00111, 0, 1}},
     {"MV", {0b01000, 0, 2}},   {"SWP", {0b01001, 0, 2}},
-    {"ST", {0b01011, 1, 0}},   {"LD", {0b01100, 1, 0}},
-    {"STR", {0b01101, 0, 2}},  {"LDR", {0b01110, 0, 2}},
-    {"CLR", {0b01111, 0, 1}},  {"INC", {0b10000, 1, 0}},
-    {"ADD", {0b10010, 0, 2}},  {"SUB", {0b10011, 0, 2}},
-    {"AND", {0b10100, 0, 2}},  {"OR", {0b10101, 0, 2}},
-    {"XOR", {0b10110, 0, 2}},  {"NOT", {0b10111, 0, 1}},
-    {"SHL", {0b11000, 1, 0}},  {"SHR", {0b11001, 1, 0}},
-    {"MUL", {0b11010, 0, 2}},  {"ADDI", {0b11011, 1, 0}},
-    {"JANZ", {0b11100, 1, 0}}, {"JAZ", {0b11101, 1, 0}},
-    {"HLT", {0b11110, 0, 0}}};
+    {"CMP", {0b01010, 0, 2}},  {"ST", {0b01011, 1, 0}},
+    {"LD", {0b01100, 1, 0}},   {"STR", {0b01101, 0, 2}},
+    {"LDR", {0b01110, 0, 2}},  {"CLR", {0b01111, 0, 1}},
+    {"INC", {0b10000, 1, 0}},  {"ADD", {0b10010, 0, 2}},
+    {"SUB", {0b10011, 0, 2}},  {"AND", {0b10100, 0, 2}},
+    {"OR", {0b10101, 0, 2}},   {"XOR", {0b10110, 0, 2}},
+    {"NOT", {0b10111, 0, 1}},  {"SHL", {0b11000, 1, 0}},
+    {"SHR", {0b11001, 1, 0}},  {"MUL", {0b11010, 0, 2}},
+    {"ADDI", {0b11011, 1, 0}}, {"JANZ", {0b11100, 1, 0}},
+    {"JAZ", {0b11101, 1, 0}},  {"HLT", {0b11110, 0, 0}}};
 
 void syntax_error(std::string snippet) {
   std::cerr << "Invalid syntax: " << snippet << '\n';
@@ -73,7 +73,7 @@ int main(int argc, char *argv[]) {
     LineData ld;
     ld.line = line;
     ld.is_label = false;
-    
+
     std::string current_token;
     for (char c : line) {
       bool comment = false;
@@ -91,10 +91,13 @@ int main(int argc, char *argv[]) {
         current_token += c;
         break;
       }
-      if (comment) break;
+      if (comment)
+        break;
     }
-    if (current_token != "") ld.tokens.push_back(current_token);
-    if (ld.tokens.empty()) continue;
+    if (current_token != "")
+      ld.tokens.push_back(current_token);
+    if (ld.tokens.empty())
+      continue;
 
     if (ld.tokens[0].back() == ':') {
       ld.is_label = true;
@@ -105,7 +108,7 @@ int main(int argc, char *argv[]) {
     }
 
     lines.push_back(ld);
-    current_addr += 1; 
+    current_addr += 1;
   }
 
   // second pass: assembler machine code
@@ -116,11 +119,12 @@ int main(int argc, char *argv[]) {
   }
 
   uint16_t pc = 0;
-  for (const auto& ld : lines) {
-    if (ld.is_label) continue;
-    
-    const auto& tokens = ld.tokens;
-    
+  for (const auto &ld : lines) {
+    if (ld.is_label)
+      continue;
+
+    const auto &tokens = ld.tokens;
+
     if (tokens[0] == ".include") {
       std::ifstream include_file(tokens[1], std::ios::binary);
       if (!include_file.is_open()) {
@@ -144,12 +148,13 @@ int main(int argc, char *argv[]) {
         syntax_error(ld.line);
         return 1;
       }
-      
+
       int immediate_int;
       if (label_to_addr.contains(tokens[1])) {
         // calculate address relative to label
         int target = label_to_addr[tokens[1]];
-        immediate_int = target - (pc + 1); // assuming immediate is relative to PC+1
+        immediate_int =
+            target - (pc + 1); // assuming immediate is relative to PC+1
       } else {
         try {
           immediate_int = std::stoi(tokens[1], nullptr, 0);

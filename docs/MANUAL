@@ -1,4 +1,4 @@
-NOVA 16
+Strawberry 16
 ================================================================================
 
   _
@@ -10,6 +10,13 @@ They are sort of like a bookmark in a sense.
 CPU ARCHITECTURE
 ================================================================================
 
+Linking
+--------------------------------------------------------------------------------
+
+Linking is handled by a hardware return stack, that is 16 deep. This means the
+programmer can nest functions 16 deep (though you absolutely shouldn't do that)
+without having to think about where everything is returning to.
+
 Registers
 --------------------------------------------------------------------------------
 
@@ -18,13 +25,13 @@ that would be less fun. It removes limitations.
 
 Name Num  Description
 A    0    Accumulator, the main register in focus, the default output.
-B    1    Secondary register, used as the 2nd operand for a lot of instructions.
+B    1    Free to use however
 C    2    Free to use however
 D    3    Free to use however
 E    4    Free to use however
 F    5    Free to use however
-I    6    Index, used similar to i in for loops. Very useful.
-L    7    Link register
+G    6    Free to use however
+I    7    Index, used similar to i in for loops. Very useful.
 
 Operators
 --------------------------------------------------------------------------------
@@ -43,6 +50,8 @@ Opcode Name Description
 
 01000  MV   copies reg 1 to reg 2
 01001  SWP  swaps reg 1 and reg 2
+
+01010  CMP  if reg 1 < reg 2, carry flag
 
 01011  ST   store A to address immediate
 01100  LD   set A to address immediate
