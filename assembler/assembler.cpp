@@ -107,6 +107,18 @@ int main(int argc, char *argv[]) {
       continue;
     }
 
+    if (ld.tokens[0] == ".include") {
+      std::ifstream include_file(ld.tokens[1], std::ios::binary | std::ios::ate);
+      if (!include_file.is_open()) {
+        std::cerr << "Could not open include file: " << ld.tokens[1] << std::endl;
+        return 1;
+      }
+      std::streamsize size = include_file.tellg();
+      current_addr += (size + 1) / 2;
+      lines.push_back(ld);
+      continue;
+    }
+
     lines.push_back(ld);
     current_addr += 1;
   }
@@ -126,13 +138,15 @@ int main(int argc, char *argv[]) {
     const auto &tokens = ld.tokens;
 
     if (tokens[0] == ".include") {
-      std::ifstream include_file(tokens[1], std::ios::binary);
+      std::ifstream include_file(tokens[1], std::ios::binary | std::ios::ate);
       if (!include_file.is_open()) {
         std::cerr << "Could not open include file: " << tokens[1] << std::endl;
         return 1;
       }
+      std::streamsize size = include_file.tellg();
+      include_file.seekg(0);
       output_file << include_file.rdbuf();
-      // TODO: need to update PC based on included file size.
+      pc += (size + 1) / 2;
       continue;
     }
 
