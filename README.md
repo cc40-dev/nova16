@@ -1,17 +1,17 @@
-![Nova 16 Logo](./images/nova16_logo_hi_res.png)
+# ToBeNamed
 
-Nova 16 is a 16 bit custom computer architecture with a functional assembler and
-an emulator (WIP, emulator non functional)
+ToBeNamed is a 16 bit fully custom 16 bit computer architecture with its own assembly language.
 
-# THIS IS WIP
+For proper documentation on the architecture details, go to the docs directory in the repo, primarily the "MANUAL". It contains details about the architecture. This README.md is meant to be an overview of what this repo contains and a front page for demos.
 
-Hi, welcome. This is in fact WIP.
+## This repo is WIP
+  
+Checklist to release:
 
-For proper documentation, go to the "MANUAL" in the repo. It contains details
-about the architecture.
-
-## To-do list (in no particular order)
-
-- Improve the assembler (add labels and direct data input support mainly)
-- Get the emulator functional (will expand into more points later)
-- Create a few demos, such as pong
+- Custom ISA (complete)
+- Assembler (complete)
+- Labels and raw data insertion features for assembler (complete)
+- Immediate BIOS and non Immediate BIOS functions
+- Cartridge Creator
+- Add instruction computation to emulator
+- Add display, audio, and other I/O to emulator
