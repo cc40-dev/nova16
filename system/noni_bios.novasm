@@ -24,14 +24,14 @@ ST 0x001b
 CLR A
 ADDI 320
 SWP A B
-# get 320 * (y % 64)
+# get 320 * (y // 64)
 LD 0x0401
 MUL A B
 SWP A C
-# get (320 * (y % 64)) + x
+# get (320 * (y // 64)) + x
 LD 0x0402
 ADD A C
-# the not of (320 * (y % 64)) + x is the display address
+# the not of (320 * (y // 64)) + x is the display address
 NOT A
 RET
 
@@ -91,8 +91,67 @@ render_pixel:
 JL disp_goto_xy
 SWP A B
 LD 0x0403
-ST A B
+STR A B
 RET # return
+
+################################################################################
+render_line:
+# renders a 1 pixel thick line using bresenhams line algorithm
+# params:
+# 1 - y1_position
+# 2 - x1_position
+# 3 - color
+# 4 - y2_position
+# 5 - x2_position
+################################################################################
+#  TODO: implement this
+
+################################################################################
+render_tri_hollow
+# renders a hollow triangle
+# params:
+# 1 - y1_position
+# 2 - x1_position
+# 3 - color
+# 4 - y2_position
+# 5 - x2_position
+# 6 - y3_position
+# 7 - x3_position
+################################################################################
+#  TODO: remove temporary additonal memory use
+
+# point 1 to point 2
+JL render_line
+
+# point 1 to point 3
+LD 0x0404
+ST 0x0421
+LD 0x0405
+ST 0x0422
+LD 0x0406
+ST 0x0404
+LD 0x0407
+ST 0x0405
+JL render_line
+
+# point 2 to point 3
+LD 0x0421
+ST 0x0401
+LD 0x0422
+ST 0x0402
+JL render_line
+RET
+
+################################################################################
+render_rect_hollow
+# renders a hollow rectangle
+# params:
+# 1 - y_position
+# 2 - x_position
+# 3 - color
+# 4 - y_size
+# 5 - x_size
+################################################################################
 
 ################################################################################
 render_rect_full:
@@ -120,7 +179,7 @@ RET # RETURN IS HERE
 # increment G
 SWP G I
 INC 1
-SWP G
+SWP G I
 # reset I
 CLR I
 CLR A
@@ -149,7 +208,7 @@ JMP rrec_full_outer_loop
 # while I is incremented because thats the counter for the loop.
 ADDI -1
 INC 1
-ST C A
+STR C A
 JMP rrec_full_inner_loop # reiterate
 # return statement is placed earlier due to how this loop works. return
 # is reached.
