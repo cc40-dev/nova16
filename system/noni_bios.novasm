@@ -107,7 +107,7 @@ render_line:
 #  TODO: implement this
 
 ################################################################################
-render_tri_hollow
+render_tri_hollow:
 # renders a hollow triangle
 # params:
 # 1 - y1_position
@@ -118,32 +118,42 @@ render_tri_hollow
 # 6 - y3_position
 # 7 - x3_position
 ################################################################################
-#  TODO: remove temporary additonal memory use
 
-# point 1 to point 2
+# render point 1 to point 2
 JL render_line
 
-# point 1 to point 3
+# switch point 2 and point 3
 LD 0x0404
-ST 0x0421
+MV A D
 LD 0x0405
-ST 0x0422
+MV A C
 LD 0x0406
-ST 0x0404
+MV A B
 LD 0x0407
 ST 0x0405
+MV B A
+ST 0x0404
+MV D A
+ST 0x0406
+MV C A
+ST 0x0407
+# render point 1 to point 3
 JL render_line
 
-# point 2 to point 3
-LD 0x0421
-ST 0x0401
-LD 0x0422
-ST 0x0402
+# move point 2 to point 1
+LD 0x0406
+MV A B
+LD 0x0407
+ST 0x0405
+MV B A
+ST 0x0404
+# render point 2 to point 3
 JL render_line
+
 RET
 
 ################################################################################
-render_rect_hollow
+render_rect_hollow:
 # renders a hollow rectangle
 # params:
 # 1 - y_position
@@ -167,7 +177,7 @@ render_rect_full:
 LD 0x0404
 SWP A E # y iterations necessary held in E at start
 LD 0x0405
-SWP A F  # x iterations necssary held in I at start (because it'd be changed
+SWP A F  # x iterations necessary held in I at start (because it'd be changed
       # the most)
 LD 0x0403
 # G holds y iterations done, I holds y iterations done (until they swap)
