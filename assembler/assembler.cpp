@@ -43,14 +43,14 @@ struct LineData {
 int main(int argc, char *argv[]) {
 
   if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <input_file.novasm>" << std::endl;
+    std::cerr << "Usage: " << argv[0] << " <input_file.novasm>" << '\n';
     return 1;
   }
 
   std::string input_path = argv[1];
   if (input_path.length() < 7 ||
       input_path.substr(input_path.length() - 7) != ".novasm") {
-    std::cerr << "Input file must have .novasm extension" << std::endl;
+    std::cerr << "Input file must have .novasm extension" << '\n';
     return 1;
   }
 
@@ -59,7 +59,7 @@ int main(int argc, char *argv[]) {
 
   std::ifstream input_file(input_path);
   if (!input_file.is_open()) {
-    std::cerr << "Could not open input file: " << input_path << std::endl;
+    std::cerr << "Could not open input file: " << input_path << '\n';
     return 1;
   }
 
@@ -205,6 +205,6 @@ int main(int argc, char *argv[]) {
     pc++;
   }
 
-  std::cout << "Assembled to " << output_path << '\n';
+  std::cout << argv[1] << " assembled to " << output_path << '\n';
   return 0;
 }
