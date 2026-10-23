@@ -163,6 +163,89 @@ render_rect_hollow:
 # 5 - x_size
 ################################################################################
 
+JL disp_goto_xy # go to starting position of rect
+
+SWP I A
+LD 0x0405 # set I to x size
+SWP I A
+
+SWP C A
+LD 0x0403 # set C to color
+SWP C A
+
+
+rrec_hollow_loop1:
+# same as "i = x_size; i != 0; i--":
+INC -1
+JZ rrec_hollow_loop1_end
+
+  # set the pixel to color and then move forward in x by 1 pixel
+  STR C A
+  ADDI -1
+
+JMP rrec_hollow_loop1
+rrec_hollow_loop1_end:
+
+LD 0x0404
+SWP A I
+INC -1 # I = y_size - 1
+LD 0x0405
+ADDI -1
+SWP A G # G = x_size -1
+
+rrec_hollow_loop2:
+# "i = y_size - 1; i != 0; i--"
+JZ rrec_hollow_loop2_end
+INC -1
+
+  # each time the next area to draw at would be 1 lower
+  # this is same as y_position--
+  LD 0x0401
+  ADDI 1
+  ST 0x0401
+
+  # draw a pixel on the left side
+  JL render_pixel
+
+  # move to the right side
+  LD 0x0402
+  ADD A G
+  ST 0x0402
+
+  # draw a pixel on the right side
+  JL render_pixel
+
+  # move back to the left side
+  LD 0x0402
+  SUB A G
+  ST 0x0402
+
+JMP rrec_hollow_loop2
+rrec_hollow_loop2_end:
+
+JL disp_goto_xy # address of bottom of rect start
+
+SWP I A
+LD 0x0405 # set I to x size
+SWP I A
+
+SWP C A
+LD 0x0403 # set C to color
+SWP C A
+
+# loop 3 is identical to loop 1
+rrec_hollow_loop3:
+INC -1
+JZ rrec_hollow_loop3_end
+
+  STR C A
+  ADDI -1
+
+JMP rrec_hollow_loop1
+rrec_hollow_loop3_end:
+
+RET
+
 ################################################################################
 render_rect_full:
 # renders a filled rectangle
@@ -178,7 +261,7 @@ LD 0x0404
 SWP A E # y iterations necessary held in E at start
 LD 0x0405
 SWP A F  # x iterations necessary held in I at start (because it'd be changed
-      # the most)
+         # the most)
 LD 0x0403
 # G holds y iterations done, I holds y iterations done (until they swap)
 
