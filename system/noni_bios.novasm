@@ -95,6 +95,36 @@ STR A B
 RET # return
 
 ################################################################################
+render_hori_line:
+# renders a 1 pixel thick horizontal line
+# params:
+# 1 - y_position
+# 2 - x_position
+# 3 - color
+# 4 - length
+################################################################################
+
+# set I to length, B to color and A to address
+JL disp_goto_xy
+SWP A I
+LD 0x0404
+SWP B I
+SWP A B
+LD 0x0403
+SWP A B
+
+render_hori_line_loop:
+# "i = length; i != 0; i--"
+JZ render_hori_line_loop_end
+INC -1
+
+LDR B A # set pixel to color in B
+ADDI -1 # move forward to next pixel
+
+render_hori_line_loop_end:
+RET
+
+################################################################################
 render_line:
 # renders a 1 pixel thick line using bresenhams line algorithm
 # params:
