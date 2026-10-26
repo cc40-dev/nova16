@@ -42,6 +42,8 @@ struct LineData {
 
 int main(int argc, char *argv[]) {
 
+  //  TODO: Add number insertion and padding
+
   if (argc != 2) {
     std::cerr << "Usage: " << argv[0] << " <input_file.novasm>" << '\n';
     return 1;
@@ -134,10 +136,22 @@ int main(int argc, char *argv[]) {
   for (const auto &ld : lines) {
     if (ld.is_label)
       continue;
-
     const auto &tokens = ld.tokens;
 
-    if (tokens[0] == ".include") {
+    if (tokens[0] == ".number") {
+      int number_int = std::stoi(tokens[1], nullptr, 0);
+      uint16_t number = static_cast<uint16_t>(number_int);
+      continue;
+    }
+    else if (tokens[0] == ".padding") {
+      int padding_amount = std::stoi(tokens[1], nullptr, 0);
+      uint16_t zero = 0;
+      for (int i = 0; i < padding_amount; i++) {
+        output_file.write(reinterpret_cast<const char *>(&zero), 2);
+      }
+      continue;
+    }
+    else if (tokens[0] == ".include") {
       std::ifstream include_file(tokens[1], std::ios::binary | std::ios::ate);
       if (!include_file.is_open()) {
         std::cerr << "Could not open include file: " << tokens[1] << std::endl;
@@ -149,8 +163,7 @@ int main(int argc, char *argv[]) {
       pc += (size + 1) / 2;
       continue;
     }
-
-    if (!opname_to_info.contains(tokens[0])) {
+    else if (!opname_to_info.contains(tokens[0])) {
       syntax_error(ld.line);
       return 1;
     }
