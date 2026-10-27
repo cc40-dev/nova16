@@ -42,8 +42,6 @@ struct LineData {
 
 int main(int argc, char *argv[]) {
 
-  //  TODO: Add number insertion and padding
-
   if (argc != 2) {
     std::cerr << "Usage: " << argv[0] << " <input_file.novasm>" << '\n';
     return 1;
