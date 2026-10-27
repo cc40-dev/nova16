@@ -33,13 +33,6 @@ void syntax_error(std::string snippet) {
   std::cerr << "Invalid syntax: " << snippet << '\n';
 }
 
-struct LineData {
-  std::string line;
-  std::vector<std::string> tokens;
-  bool is_label;
-  std::string label_name;
-};
-
 int main(int argc, char *argv[]) {
 
   if (argc != 2) {
