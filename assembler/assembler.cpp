@@ -141,6 +141,7 @@ int main(int argc, char *argv[]) {
     if (tokens[0] == ".number") {
       int number_int = std::stoi(tokens[1], nullptr, 0);
       uint16_t number = static_cast<uint16_t>(number_int);
+      output_file.write(reinterpret_cast<const char *>(&number), 2);
       continue;
     }
     else if (tokens[0] == ".padding") {
@@ -218,6 +219,5 @@ int main(int argc, char *argv[]) {
     pc++;
   }
 
-  std::cout << argv[1] << " assembled to " << output_path << '\n';
   return 0;
 }
