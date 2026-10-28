@@ -10,6 +10,8 @@ enum : uint16_t{
   JLR   = 0b00110,
   JR    = 0b00111,
   MV    = 0b01000,
+  SWP   = 0b01001,
+  CMP   = 0b01010,
   ST    = 0b01011,
   LD    = 0b01100,
   STR   = 0b01101,
@@ -33,13 +35,14 @@ enum : uint16_t{
 }
 namespace Reg{
 enum : uint16_t{
-  A  = 0,
-  B  = 1,
-  R0 = 2,
-  R1 = 3,
-  R2 = 4,
-  R3 = 5,
-  I  = 6
+  A = 0,
+  B = 1,
+  C = 2,
+  D = 3,
+  E = 4,
+  F = 5,
+  G = 6,
+  I = 7
 };
 }
 
