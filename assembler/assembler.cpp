@@ -133,13 +133,23 @@ int main(int argc, char *argv[]) {
       int number_int = std::stoi(tokens[1], nullptr, 0);
       uint16_t number = static_cast<uint16_t>(number_int);
       output_file.write(reinterpret_cast<const char *>(&number), 2);
+      pc += 1;
       continue;
     }
     else if (tokens[0] == ".padding") {
       int padding_amount = std::stoi(tokens[1], nullptr, 0);
-      uint16_t zero = 0;
       for (int i = 0; i < padding_amount; i++) {
-        output_file.write(reinterpret_cast<const char *>(&zero), 2);
+        output_file.write(reinterpret_cast<const char *>(0), 2);
+        pc += 1;
+      }
+      continue;
+    }
+    else if (tokens[0] == ".align") {
+      int align_amount = std::stoi(tokens[1], nullptr, 0);
+      int padding_amount = pc % align_amount;
+      for (int i = 0; i < padding_amount; i++) {
+        output_file.write(reinterpret_cast<const char *>(0), 2);
+        pc += 1;
       }
       continue;
     }
