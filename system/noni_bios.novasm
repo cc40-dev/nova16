@@ -23,7 +23,7 @@ bswitch_to:
 # 2 - destination
 ################################################################################
 
-JL bank_switch
+JL bswitch
 LD 0x0402 # bank switch and then load and jump to address
 JR A
 
@@ -36,7 +36,7 @@ bswitch_dyn:
 # 2 - address
 ################################################################################
 
-JL bank_switch
+JL bswitch
 LD 0x0402
 LDR A A
 # bank switch and then load the address and load from that one, then jump
@@ -175,7 +175,6 @@ render_line:
 # 4 - y2_position
 # 5 - x2_position
 ################################################################################
-#  TODO: implement this
 
 # first determine whether or not to swap point 1 and 2, the first point should
 # be the one with the smaller x value.
@@ -189,7 +188,7 @@ JC render_line_swpoint_done # skip forward if the condition isnt true
 LD 0x0401
 MV A D # D = y1
 LD 0x0402
-MV A  # C = x1
+MV A C # C = x1
 LD 0x0404
 MV A B # B = y2
 LD 0x0405 # A = x2
@@ -210,7 +209,7 @@ LD 0x0401
 SWP A B
 LD 0x0404
 
-SUB B 
+SUB B A
 SHR 15 # isolate the sign bit
 SHL 1 # if negative 2, if positive 0
 NOT A
@@ -311,7 +310,7 @@ LD 0x0424 # get old C and store it back to C
 MV A C
 renline_shal_conditional_end:
 LD 0x0421 # load addr
-ST C A # store color at addr
+STR C A # store color at addr
 
 JMP render_line_shallow_loop
 render_line_shallow_loop_end:
@@ -352,8 +351,7 @@ JL disp_goto_xy # get addr
 SWP A C # color the display and get back B and C
 LD 0x424
 SWP A C
-LDR C A
-SWP A C
+STR C A
 LD 0x0423
 MV A B
 JMP render_line_steep_loop
