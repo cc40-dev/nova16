@@ -189,7 +189,7 @@ JC render_line_swpoint_done # skip forward if the condition isnt true
 LD 0x0401
 MV A D # D = y1
 LD 0x0402
-MV A C # C = x1
+MV A  # C = x1
 LD 0x0404
 MV A B # B = y2
 LD 0x0405 # A = x2
@@ -210,7 +210,7 @@ LD 0x0401
 SWP A B
 LD 0x0404
 
-SUB B A
+SUB B 
 SHR 15 # isolate the sign bit
 SHL 1 # if negative 2, if positive 0
 NOT A
@@ -275,7 +275,7 @@ render_line_shallow_loop: # ( i = dx; i != 0; i-- )
 JZ render_line_shallow_loop_end
 INC -1
 
-# increment x pos by 1 and move forward by 1, every time.
+# increment x pos by 1 and move addr forward by 1, every time.
 SWP A E
 ADDI 1
 SWP A E
@@ -319,11 +319,46 @@ RET
 
 render_line_steep:
 
-MV B I # index start at abs(dy)
+MV F I # index start at abs(dy)
 
+CLR A
+ST 0x0422 # err
+
+render_line_steep_loop: # ( i = abs(dy); i != 0; i-- )
+JZ render_line_steep_loop_end
+INC -1
+
+SWP E A # change y by y direction
+ADD A G
+SWP E A
+
+LD 0x0422 # load err
+ADD A B # increment err by dx
+CMP A F
+JC renline_steep_conditional_end # skip conditional if err < abs(dy)
+renline_steep_conditional:
+SWP A D # increment xpos by 1
+ADDI 1
+SWP A D
+renline_steep_conditional_end:
+
+ST 0x0422 # store A, B, and C
+SWP A B
+ST 0x0423
+SWP A C
+ST 0x0424
+JL disp_goto_xy # get addr
+
+SWP A C # color the display and get back B and C
+LD 0x424
+SWP A C
+LDR C A
+SWP A C
+LD 0x0423
+MV A B
+JMP render_line_steep_loop
+render_line_steep_loop_end:
 RET
-
-
 
 ################################################################################
 render_tri_hollow:
@@ -582,4 +617,4 @@ ST 0x001b # Display is now banked correctly
 RET
 
 ################################################################################
-print_str:
+printstr:
