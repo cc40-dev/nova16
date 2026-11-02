@@ -5,6 +5,44 @@
 # A lot of the comments are a lot like pseudocode in a way.
 
 ################################################################################
+bswitch:
+# switch banks, use JL for this bank function but not others.
+# params:
+# 1 - bank_num
+################################################################################
+
+LD 0x0401
+ST 0x001a # load param1 and store to bank switch
+RET
+
+################################################################################
+bswitch_to:
+# switch banks as well as jump somewhere, dont use JL to call this, use JMP
+# params:
+# 1 - bank_num
+# 2 - destination
+################################################################################
+
+JL bank_switch
+LD 0x0402 # bank switch and then load and jump to address
+JR A
+
+################################################################################
+bswitch_dyn:
+# switch banks, reads an address stored in an address, and jumps there.
+# dont use JL to call this, use JMP
+# params:
+# 1 - bank_num
+# 2 - address
+################################################################################
+
+JL bank_switch
+LD 0x0402
+LDR A A
+# bank switch and then load the address and load from that one, then jump
+JR A
+
+################################################################################
 disp_goto_xy:
 # calculate display address for (x, y), also banking display while at it.
 # assumes y is between 0 and 191, and x is between 0 and 319.
@@ -127,6 +165,9 @@ RET
 ################################################################################
 render_line:
 # renders a 1 pixel thick line using bresenhams line algorithm
+#
+# goes to render_line_shallow or render_line_steep depending on if its steep or
+# shallow, making the choice for you.
 # params:
 # 1 - y1_position
 # 2 - x1_position
@@ -135,6 +176,154 @@ render_line:
 # 5 - x2_position
 ################################################################################
 #  TODO: implement this
+
+# first determine whether or not to swap point 1 and 2, the first point should
+# be the one with the smaller x value.
+#
+LD 0x0402
+SWP A B
+LD 0x0405
+CMP B A # if (!(x2 > x1)) aka if (x2 <= x1)
+JC render_line_swpoint_done # skip forward if the condition isnt true
+
+LD 0x0401
+MV A D # D = y1
+LD 0x0402
+MV A C # C = x1
+LD 0x0404
+MV A B # B = y2
+LD 0x0405 # A = x2
+
+ST 0x0402 # store x2 in place of x1
+SWP A C
+ST 0x0405 # store x1 in place of x2
+SWP A D
+ST 0x0404 # store y1 in place of y2
+SWP A B
+ST 0x0401 # store y2 in place of y1
+
+render_line_swpoint_done:
+
+# the next job is to get the y direction (x direction is now known forward)
+
+LD 0x0401
+SWP A B
+LD 0x0404
+
+SUB B A
+SHR 15 # isolate the sign bit
+SHL 1 # if negative 2, if positive 0
+NOT A
+ADDI 2 # 2s comp + 1, so 2 becomes -1 and 0 becomes 1
+
+MV A G # move y direction to G
+
+SHR 15 # get sign bit again
+MV A F
+LD 0x0401
+SWP A B
+LD 0x0404
+SUB A B
+SWP A F
+JZ render_line_negatend
+SWP A F
+NOT A # twos comp if delta y is negative
+ADDI 1
+SWP A F
+render_line_negatend:
+# F now holds delta y absolute value
+
+LD 0x0402
+SWP A B
+LD 0x0405
+SUB A B # A = x2 - x1 or delta x
+
+CMP A F # carry if delta x < delta y (if steep)
+MV A B # dx in B, abs(dy) in F
+LD 0x0401
+MV A E # E = y pos
+LD 0x0402
+MV A D # D = x pos
+LD 0x0403
+MV A C # color in E
+JL disp_goto_xy # both start needing the starting address, put in A
+
+# To keep track:
+# dx in B
+# abs(dy) in F
+# current ypos in E
+# current xpos in D
+# color in C
+# address in A
+# y direction in G
+
+STR C A # set the first pixel
+
+JC render_line_steep
+
+# for both, scratchpad memory is required. 0x0421 for ADDR 0x0422 for addr.
+
+render_line_shallow:
+
+MV B I # index start at dx
+ST 0x0421 # addr
+CLR A
+ST 0x0422 # err
+LD 0x0421
+
+render_line_shallow_loop: # ( i = dx; i != 0; i-- )
+JZ render_line_shallow_loop_end
+INC -1
+
+# increment x pos by 1 and move forward by 1, every time.
+SWP A E
+ADDI 1
+SWP A E
+ADDI -1
+
+ST 0x0421 # store in addr
+LD 0x0422 # load from err
+
+ADD A F # err += abs(dy)
+
+CMP A B
+ST 0x0422
+JC renline_shal_conditional_end # skip if err < dx
+renline_shal_conditional:
+SUB A B # err -= dx
+ST 0x0422
+SWP A B # store B in 0x0423
+ST 0x0423
+SWP A C # same with C, to 0x024
+ST 0x0424
+SWP A E # get the ypos, increase it by 1, and make it param 1
+ADD A G
+ST 0x0401
+SWP A E
+SWP A D # make xpos param2
+ST 0x0402
+SWP A D
+JL disp_goto_xy # A is new addr, B and C are garbage data
+ST 0x0421 # store addr
+LD 0x0423 # get old B and store it back to B
+MV A B
+LD 0x0424 # get old C and store it back to C
+MV A C
+renline_shal_conditional_end:
+LD 0x0421 # load addr
+ST C A # store color at addr
+
+JMP render_line_shallow_loop
+render_line_shallow_loop_end:
+RET
+
+render_line_steep:
+
+MV B I # index start at abs(dy)
+
+RET
+
+
 
 ################################################################################
 render_tri_hollow:
@@ -392,4 +581,5 @@ ST 0x001b # Display is now banked correctly
 # on the screen.
 RET
 
-
+################################################################################
+print_str:
