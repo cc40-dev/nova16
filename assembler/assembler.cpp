@@ -36,19 +36,19 @@ void syntax_error(std::string snippet) {
 int main(int argc, char *argv[]) {
 
   if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <input_file.novasm>" << '\n';
+    std::cerr << "Usage: " << argv[0] << " <input_file.asm>" << '\n';
     return 1;
   }
 
   std::string input_path = argv[1];
-  if (input_path.length() < 7 ||
-      input_path.substr(input_path.length() - 7) != ".novasm") {
-    std::cerr << "Input file must have .novasm extension" << '\n';
+  if (input_path.length() < 4 ||
+      input_path.substr(input_path.length() - 4) != ".asm") {
+    std::cerr << "Input file must have .asm extension" << '\n';
     return 1;
   }
 
   std::string output_path =
-      input_path.substr(0, input_path.length() - 7) + ".novadisc";
+      input_path.substr(0, input_path.length() - 7) + ".bin";
 
   std::ifstream input_file(input_path);
   if (!input_file.is_open()) {
