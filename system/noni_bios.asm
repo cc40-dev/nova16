@@ -562,57 +562,173 @@ JMP rrec_full_inner_loop # reiterate
 print_char:
 # prints a single character
 # params:
-# 1 - char
-# 2 - pos X
-# 3 - pos Y
+# 1 - y_position
+# 2 - x_position
+# 3 - character
 # 4 - color
 ################################################################################
 
+# set the font bank accordingly
+LD 0x0403
+SHR 6
+ST 0x001c
 
+# change ypos if its a lower char
 LD 0x0401
-SHR 6
-ST 0x001c # sets font bank accordingly
-LD 0x0401
-SHL 10
-SHR 10
-ADDI 0x0381
-SWP A I # get address of bitmap for char in I
-LDR E I # word 1 of bitmap in E
-INC 1
-LDR F I # word 2 in F
-MV E A
-SHR 14
-SHL 15 # isolated  bit of if lower letter (such as p or y) bit
-JANZ print_char_render
+MV A F # ypos in F
 LD 0x0403
+ADDI 0x0381 # get coordinate for the first word of font bitmap
+
+# then get the 2 font bitmap words in B and C
+LDR B A
+ADDI 1
+LDR C A
+MV B A # move B to A
+SHR 15 # get the flag for if its a lower char
+JAZ print_char_lowercheck_end # if its not lower skip this
+
+SWP A F
 ADDI 2
-ST 0x0403 # Y is now 2 more (or 2 pixels down) if lower letter
-print_char_render:
-LD 0x0402
-SWP A B
-ADDI 320
-SWP A C
-LD 0x0403
-SHL 10
+SWP A F
+print_char_lowercheck_end:
+# store ypos regardless into scratchpad 1, and we dont need it in F now.
+SWP A F
+ST 0x042
+
+# we now will set up a loop to split the 6 rows into scratchpad places 2 to 7
+# (0x0422 to 0x0427)
+
+# set index to 3
+CLR I
+INC 3
+
+CLR A
+ADDI 31 # 31 = 0b0000000000011111, we need that. bitmask.
+MV A F # move this to F now
+ADDI 0x041b # 0x0422 - 7, because A already = 7
+MV A E # E holds the pointer starting at 0x0422
+
+print_char_font_seperation_loop:
+# i = 3; i != 0; i--, jump to top is at end.
+
+#do the bitmask with first font word and store to pointer
+AND B F
+STR A E
+
+# now increment the pointer
+SWP A E
+ADDI 1
+SWP A E
+
+# do the bitmask with 2nd word too, store to pointer
+AND C F
+STR A E
+
+# increment pointer again,
+SWP A E
+ADDI 1
+SWP A E
+
+# and then shift the bitmask left by 5
+SWP A F
+SHL 5
+SWP A F
+
+INC -1 # decrement index by 1
+
+JZ 1 # skip the jump if i = 0
+JMP print_char_font_seperation_loop
+# end of loop, but cleanup needed:
+
+# the bitmask is shifted 5 left however the contents never get shifted 5 right
+# its easier to just clean the data after than implement that in the loop
+
+# cleanup, could loop it but loop requires more instructions. this is simple.
+LD 0x0424
+SHR 5
+ST 0x0424
+LD 0x0425
+SHR 5
+ST 0x0425
+LD 0x0426
 SHR 10
-MUL A C
-ADD A B
-NOT A
-SWP A I # I now holds the correct display address for first pixel
-LD 0x0403
-SHR 6
-ST 0x001b # Display is now banked correctly
-# now: A, B, C, D, are free to use while E, F are holding font bitmap
-#  TODO: Actually finish this
+ST 0x0426
+LD 0x0427
+SHR 10
+ST 0x0427
+
+# what we want to do now is:
+# a loop that operates 6 times that does:
+#   a loop that operates 5 times that does:
+#     bitmask a singular bit in each row to see if that pixels true or false
+#     if its true:
+#       draw the color at that pixel
+#     move x forward
+#   and then it calls disp_goto_xy to move y down by 1, and does the same again
 #
-# pseudocode:
-# so from here, go through bits 0 to 13 of word 1 and 0 to 15 of word 2, as that is the 5x6 bitmap.
-# go through a row of 5 by loading a pixel to the display in index while using another
-# register to count that can be swapped between to count from 5 to 0.
-# then, go a row down (by re- moving back, calculating new y pos, adjusting new display banks,
-# and doing the same again.) repeat this for 6 rows in total, and there should now be a character
-# on the screen.
+# after that, the character will be printed.
+# before that, registers must be prepared for it.
+
+# move pointer from 0x0428 back down to 0x0422
+SWP A E
+ADDI -6
+SWP A E
+
+# set F to 1, as a new bitmask. (we are masking for just 1 bit)
+CLR A
+ADDI 1
+MV A F
+
+LD 0x0404
+MV A G # G holds color
+
+LD 0x0421
+ST 0x0401
+
+# set I to 6
+CLR I
+INC 6
+
+# D can hold inner loop index while I holds outer loop index
+
+# "rows_loop" is outer
+# "row_loop" is inner
+
+print_char_rows_loop:
+INC -1
+JL disp_goto_xy
+MV A C # C holds addr
+LDR B E # B holds bitmask
+SWP I D
+CLR I # inner loop should repeat 5 times
+INC 5
+print_char_row_loop:
+JZ print_char_row_loop_end
+INC -1
+
+STR G C
+
+# move addr 1 forward
+SWP A C
+ADDI -1
+SWP A C
+# shift bitmask 1 left
+SWP A B
+SHL 1
+SWP A B
+JMP print_char_row_loop
+print_char_row_loop_end:
+SWP A B
+SHR 5
+SWP A B
+SWP I D
+JZ print_char_rows_loop_end
+LD 0x0421
+ADDI 1
+ST 0x0421
+JMP print_char_rows_loop
+print_char_rows_loop_end:
 RET
 
 ################################################################################
-printstr:
+print_str:
