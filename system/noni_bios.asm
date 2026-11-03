@@ -682,6 +682,10 @@ MV A F
 LD 0x0404
 MV A G # G holds color
 
+# load old y param to restore, and store it into scratchpad 2
+LD 0x0401
+ST 0x0422
+# set new y param to the new y calculated if lower
 LD 0x0421
 ST 0x0401
 
@@ -723,11 +727,14 @@ SHR 5
 SWP A B
 SWP I D
 JZ print_char_rows_loop_end
-LD 0x0421
+LD 0x0401
 ADDI 1
-ST 0x0421
+ST 0x0401
 JMP print_char_rows_loop
 print_char_rows_loop_end:
+# restore y position param before returning
+LD 0x0422
+ST 0x0401
 RET
 
 ################################################################################
