@@ -48,7 +48,7 @@ int main(int argc, char *argv[]) {
   }
 
   std::string output_path =
-      input_path.substr(0, input_path.length() - 7) + ".bin";
+      input_path.substr(0, input_path.length() - 4) + ".bin";
 
   std::ifstream input_file(input_path);
   if (!input_file.is_open()) {
