@@ -16,8 +16,8 @@ Checklist to release:
 - Assembler (complete)
 - Labels and raw data insertion features for assembler (complete)
 - Immediate BIOS and non Immediate BIOS functions
-- Cartridge Creator
-- Add instruction computation to emulator
+- Cartridge Creator (complete, not yet commited)
+- Add instruction computation to emulator (complete..? no HLE yet)
 - Add display, audio, and other I/O to emulator
 
 ## Operators, Registers, and Instructions
