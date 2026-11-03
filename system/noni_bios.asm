@@ -135,6 +135,7 @@ RET # return
 ################################################################################
 render_hori_line:
 # renders a 1 pixel thick horizontal line
+# not necessarily only horizontal, can loop over to next row
 # params:
 # 1 - y_position
 # 2 - x_position
@@ -158,9 +159,34 @@ INC -1
 
 LDR B A # set pixel to color in B
 ADDI -1 # move forward to next pixel
-
 render_hori_line_loop_end:
 RET
+
+################################################################################
+render_hori_given_addr:
+# render_hori_line but with a given addr
+# useful for rendering pre saved video or image to screen
+# params:
+# 1 - addr
+# 2 - color
+# 3 - length
+################################################################################
+
+LD 0x0403
+MV A I
+LD 0x0402
+MV A B
+LD 0x0401
+render_hori_given_addr_loop:
+# "i = length; i != 0; i--"
+JZ render_hori_line_loop_end
+INC -1
+
+LDR B A # set pixel to color in B
+ADDI -1 # move forward to next pixel
+render_hori_given_addr_loop_end:
+RET
+
 
 ################################################################################
 render_line:
