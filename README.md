@@ -13,11 +13,14 @@ a front page for demos.
 Checklist to release:
 
 - Custom ISA (complete)
-- Assembler (complete)
+- Assembler (complete, just realised I need to change this related to jumps and
+  labels)
 - Labels and raw data insertion features for assembler (complete)
-- Immediate BIOS and non Immediate BIOS functions
-- Cartridge Creator (complete, not yet commited)
-- Add instruction computation to emulator (complete..? no HLE yet)
+- Immediate BIOS (complete..? no jump table for NonImm BIOS because NonImm BIOS
+  is prereq)
+- NonImm BIOS functions, will take a while
+- Cartridge Creator (complete, not yet committed)
+- Add instruction computation to emulator
 - Add display, audio, and other I/O to emulator
 
 ## Operators, Registers, and Instructions
