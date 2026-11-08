@@ -160,4 +160,25 @@ Looping:
   while loops: identical to C
 
 Functions, Returning, and Outputs:
-  identical to C
+  Nearly identical to C, with the difference that return doesnt return var but
+  rather is directly a RET. Instead, you do output0 = what_you_want_to_return,
+  from output0 up to output9.
+  Saying variable = func(); will work, it will take output0.
+  You can also do:
+  func();
+  this = output0
+  that = output1
+  foo = output2
+  You can think of the output variables as pre defined variables that functions
+  set, because thats exactly what they are.
+
+The namespace intrinsic:
+  The namespace intrinsic holds functions that the compiler will handle itself,
+  because it just holds a set of instructions.
+
+The namespace bios:
+  The namespace bios is used to call bios functions. The bios is actually pretty
+  massive in features and what it does, because it is the only real library of
+  functions, minus intrinsic functions (which are barely functions).
+  The bios will hold things like print_str or draw_rect_full, meaning the bios
+  should be used a lot. Think of it like namespace std C++.

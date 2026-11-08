@@ -1,0 +1,17 @@
+BIOS jump table:
+
+0x0309:
+bswitch
+switch cartridge banks and go back immediately
+param(s): bank_num
+
+0x0310:
+bswitch_to
+switch cartridge banks and go to destination
+param(s): bank_num, destination
+
+0x0310:
+bswitch_dyn
+switch cartridge banks and go to destination stored in address
+param(s): bank_num, address
+

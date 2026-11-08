@@ -160,8 +160,16 @@ Immediate BIOS
 Other
 ................................................................................
 
-0x0381 - 0x0400 | Font for characters 1 to 64 (2 words per character), can be
+0x0381 - 0x0400 | Font for characters 0 to 63 (2 words per character), can be
                   banked
+ 
+                  Font bitmaps are arranged as:
+                    Word 1:
+                      MSB is flag for if its a lower char like p or q (tail)
+                      other 15 bit 3 rows, so 5 bits per row
+                    Word 2:
+                      MSB is flag for if its a thin char
+                      other 15 bit 3 rows, so 5 bits per row
 
 0x0401 - 0x0410 | Parameters, for functions, to keep things predictable.
                   Technically can be used as free memory but to be honest I
@@ -170,7 +178,9 @@ Other
 0x0411 - 0x0420 | Results, kinda like what you get from return statements. The
                   same thing I said about parameters applies to this.
 
-0x0421 - 0x0440 | Scratchpad, can become whatever, useful for within functions.
+0x0421 - 0x0440 | Scratchpad, can become whatever, useful for within assembly
+                  functions, but unpredictable because anything can use
+                  anything in here.
 
 0x0441 - 0x07ff | Immediate free to use memory (super valuable, easy access,
                   can be used for variables and such)
@@ -182,6 +192,6 @@ Non-Immediate Space (0x0800 - 0xffff)
 
 0x4800 - 0x67ff | Non immediate BIOS, mainly functions such as draw or print
 
-0x6800 - 0xc3ff | Non immediate free to use memory
+0x6800 - 0xa000 | Non immediate free to use memory
 
-0xc400 - 0xffff | Display, can be banked
+0xb000 - 0xffff | Display, can be banked
