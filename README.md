@@ -13,8 +13,7 @@ a front page for demos.
 Checklist to release:
 
 - Custom ISA (complete)
-- Assembler (complete, just realised I need to change this related to jumps and
-  labels)
+- Assembler (complete)
 - Labels and raw data insertion features for assembler (complete)
 - Immediate BIOS (complete..? no jump table for NonImm BIOS because NonImm BIOS
   is prereq)
