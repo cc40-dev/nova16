@@ -135,16 +135,14 @@ int main(int argc, char *argv[]) {
       output_file.write(reinterpret_cast<const char *>(&number), 2);
       pc += 1;
       continue;
-    }
-    else if (tokens[0] == ".padding") {
+    } else if (tokens[0] == ".padding") {
       int padding_amount = std::stoi(tokens[1], nullptr, 0);
       for (int i = 0; i < padding_amount; i++) {
         output_file.write(reinterpret_cast<const char *>(0), 2);
         pc += 1;
       }
       continue;
-    }
-    else if (tokens[0] == ".align") {
+    } else if (tokens[0] == ".align") {
       int align_amount = std::stoi(tokens[1], nullptr, 0);
       int padding_amount = pc % align_amount;
       for (int i = 0; i < padding_amount; i++) {
@@ -152,8 +150,7 @@ int main(int argc, char *argv[]) {
         pc += 1;
       }
       continue;
-    }
-    else if (tokens[0] == ".include") {
+    } else if (tokens[0] == ".include") {
       std::ifstream include_file(tokens[1], std::ios::binary | std::ios::ate);
       if (!include_file.is_open()) {
         std::cerr << "Could not open include file: " << tokens[1] << std::endl;
@@ -164,8 +161,7 @@ int main(int argc, char *argv[]) {
       output_file << include_file.rdbuf();
       pc += (size + 1) / 2;
       continue;
-    }
-    else if (!opname_to_info.contains(tokens[0])) {
+    } else if (!opname_to_info.contains(tokens[0])) {
       syntax_error(ld.line);
       return 1;
     }
@@ -182,10 +178,23 @@ int main(int argc, char *argv[]) {
       if (label_to_addr.contains(tokens[1])) {
         // calculate address relative to label
         int target = label_to_addr[tokens[1]];
-        immediate_int =
-            target - (pc + 1); // assuming immediate is relative to PC+1
+        immediate_int = target - (pc + 1); // assuming immediate is relative to PC+1
       } else {
         try {
+          int target = std::stoi(tokens[1], nullptr, 0);
+          switch (opinfo.opcode){
+            case Op::JMP:
+            case Op::JZ:
+            case Op::JC:
+            case Op::JANZ:
+            case Op::JAZ:
+              // calculate relatively for those
+              immediate_int = target - (pc + 1);
+              break;
+            default:
+              immediate_int = target;
+              break;
+          }
           immediate_int = std::stoi(tokens[1], nullptr, 0);
         } catch (const std::exception &) {
           syntax_error(ld.line);
