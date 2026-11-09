@@ -18,8 +18,9 @@ Checklist to release:
 - Immediate BIOS (complete..? no jump table for NonImm BIOS because NonImm BIOS
   is prereq)
 - NonImm BIOS functions, will take a while
-- Cartridge Creator (complete, not yet committed)
-- Add instruction computation to emulator
+- Cartridge Creator (complete)
+- Emulator LLE (mostly done)
+- Emulator HLE
 - Add display, audio, and other I/O to emulator
 
 ## Operators, Registers, and Instructions
@@ -80,3 +81,74 @@ Each instruction takes in one of 4 formats:
 | JANZ      | 11100  | JMP if A != 0               | imm    |
 | JAZ       | 11101  | JMP if A == 0               | imm    |
 | HLT       | 11110  | stop clock, stop everything | oponly |
+
+## Memory Mappings
+
+### Immediate Addressable
+
+#### Input (all external factors, not just user input)
+
+- 0x0000 - 0x0003 : Keyboard input bits (1 bit per key), in order of chars
+(char 1 starting at bit 1)
+
+- 0x0004 - 0x0005 : Last char pressed and last key released (read char docs for
+format of this)
+
+- 0x0006 - 0x0007 : Mouse X and Y position
+
+- 0x0008 : Mouse clicks left, right, and middle as bits 0, 1, and 2
+
+- 0x0009 : Time in 1/240th of second intervals
+
+- 0x000a : Random number (used for randomness)
+
+#### Bank Switching
+
+- 0x001a : Cartridge bank switching
+
+- 0x001b : Display bank switching
+
+- 0x001c : Font bank switching
+
+#### Output
+
+- 0x001d : Sound effect trigger, read audio docs for more info
+
+- 0x001e - 0x0031 : 4 wavetable audio channels, read audio docs for more info
+
+- 0x0032 - 0x0069 : 4 FM synthesis channels, read audio docs for more info
+
+#### Immediate BIOS
+
+- 0x0080 - 0x017f : 256 * reciprocal of 1 to 256
+
+- 0x0180 - 0x027f : 256 * sqrt of 0 through 255
+
+- 0x0280 - 0x02da : 256 * sine of 0 to 90 deg
+
+- 0x02db - 0x0308 : 256 * tangent of o to 45 deg
+
+- 0x0309 - 0x0380 : jump table to non imm bios functions
+
+#### Other
+
+- 0x0381 - 0x0400 : Font for characters 0 to 63 (2 words per char)
+
+- 0x0401 - 0x0410 : Parameters
+
+- 0x0411 - 0x0420 : Return values
+
+- 0x0421 - 0x0440 : Scratchpad, can be modified at any time by BIOS functions
+so this is very unpredictable
+
+- 0x0441 - 0x07ff : Free to use memory, use this to store variables
+
+### Non Immediate Addressable
+
+- 0x0800 - 0x47ff : Cartridge, can be banked
+
+- 0x4800 - 0x67ff : Non immediate BIOS, holds funcs
+
+- 0x6800 - 0xa000 : Non immediate free to use memory
+
+- 0xb000 - 0xffff : Display, can be banked
