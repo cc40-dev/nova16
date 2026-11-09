@@ -87,7 +87,7 @@ Input (All external factors are input, not just user input)
 ................................................................................
 
 0x0000 - 0x0003 | Keyboard input bits (1 bit per key), in order of chars
-                  (char 1 starting at bit 0)
+                  (char 1 starting at bit 1)
 
 0x0004 - 0x0005 | Last key pressed and last key released, in order of chars and
                   then shift, ctrl, and esc. Last bit is 1 if no current press
@@ -147,7 +147,7 @@ Output
 Immediate BIOS
 ................................................................................
 
-0x0080 - 0x017f | 4096 * Reciprocal of 1 through 256
+0x0080 - 0x017f | 256 * Reciprocal of 1 through 256
 
 0x0180 - 0x027f | 256 * Square root of 0 through 255
 
