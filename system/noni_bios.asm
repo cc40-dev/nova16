@@ -765,3 +765,83 @@ RET
 
 ################################################################################
 print_str:
+# print a string
+# monospace with no newlines
+# params:
+# 1 - y_position
+# 2 - x_position
+# 3 - string_length
+# 4 - color
+# 5 - string_addr
+################################################################################
+
+LD 0x0403
+SWP A I
+LD 0x0405
+MV A E # E = pointer
+
+print_str_loop:
+# i = string_length; i != 0; i--
+JZ print_str_loop_end
+INC -1
+LDR A E
+ST 0x0403
+MV E A
+ST 0x0428
+MV I A
+ST 0x0429
+JL print_char
+LD 0x0428
+MV A E
+LD 0x0429
+MV A I
+LD 0x0402
+ADDI -6
+ST 0x0402
+JMP print_str_loop
+print_str_loop_end:
+RET
+
+################################################################################
+point3d_to_point2d:
+# convert a 3d coordinate to a 2d coordinate on fill_display
+# params:
+# 1 - x
+# 2 - y
+# 3 - z
+# returns:
+# 1 - y
+# 2 - x
+################################################################################
+
+# move xyz to regs
+LD 0x0401
+MV A G
+LD 0x0402
+MV A F
+LD 0x0403
+
+# return early if z = 0, cannot divide by 0 and this would be a point infinitely
+# close to display, as in directly touching eyes.
+JAZ 1
+RET
+
+MV A E
+
+# add z and 0x0079, then load to get 256 * reciprocal of z
+CLR A
+ADDI 0x0079
+ADD A E
+MV A E # move this to replace where z was, z is no longer needed
+
+MUL E F #  256 * (y / z)
+SHR 6 # 4y / z
+ADDI 96 # center the result, this is 192 / 2
+ST 0x0411
+# now repeat the same for x
+MUL E G
+SHR 6
+ADDI 160 # the display is 320 wide so 320 / 2
+ST 0x0412
+
+RET
