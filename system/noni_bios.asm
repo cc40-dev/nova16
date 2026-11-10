@@ -4,6 +4,9 @@
 
 # A lot of the comments are a lot like pseudocode in a way.
 
+#  TODO: fix all of the relative jumps by a num rather than label,
+#        increment them by 1
+
 ################################################################################
 bswitch:
 # switch banks, use JL for this bank function but not others.
@@ -545,7 +548,7 @@ LD 0x0403
 
 rrec_full_outer_loop:
 CMP G E
-JC 1 # skip returning if the necessary y iterations are unfinished
+JC 2 # skip returning if the necessary y iterations are unfinished
 RET # RETURN IS HERE
 # increment G
 SWP G I
@@ -573,7 +576,7 @@ SWP A C
 rrec_full_inner_loop:
 # first determine if the inner loops over
 CMP I F
-JC 1
+JC 2
 JMP rrec_full_outer_loop
 # A is decremented because that moves display address 1 pixel in x direction,
 # while I is incremented because thats the counter for the loop.
@@ -662,7 +665,7 @@ SWP A F
 
 INC -1 # decrement index by 1
 
-JZ 1 # skip the jump if i = 0
+JZ 2 # skip the jump if i = 0
 JMP print_char_font_seperation_loop
 # end of loop, but cleanup needed:
 
@@ -823,7 +826,7 @@ LD 0x0403
 
 # return early if z = 0, cannot divide by 0 and this would be a point infinitely
 # close to display, as in directly touching eyes.
-JAZ 1
+JAZ 2
 RET
 
 MV A E
