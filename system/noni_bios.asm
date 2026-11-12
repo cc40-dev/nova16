@@ -7,6 +7,9 @@
 #  TODO: fix all of the relative jumps by a num rather than label,
 #        increment them by 1
 
+# skip before everything else because this starts at 0x4800
+.skip 0x47ff
+
 ################################################################################
 bswitch:
 # switch banks, use JL for this bank function but not others.
