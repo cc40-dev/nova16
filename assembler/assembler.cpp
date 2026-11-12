@@ -67,6 +67,7 @@ int main(int argc, char *argv[]) {
     ld.line = line;
     ld.is_label = false;
 
+    // first we split it into tokens
     std::string current_token;
     for (char c : line) {
       bool comment = false;
@@ -92,20 +93,35 @@ int main(int argc, char *argv[]) {
     if (ld.tokens.empty())
       continue;
 
+    // and then we see if its a label or something else
     if (ld.tokens[0].back() == ':') {
       ld.is_label = true;
       ld.label_name = ld.tokens[0].substr(0, ld.tokens[0].length() - 1);
       label_to_addr[ld.label_name] = current_addr;
       lines.push_back(ld);
       continue;
-    }
 
-    if (ld.tokens[0] == ".include") {
+    } else if (ld.tokens[0] == ".padding" || ld.tokens[0] == ".skip") {
+      int padding_amount = std::stoi(ld.tokens[1], nullptr, 0);
+      current_addr += padding_amount;
+      lines.push_back(ld);
+      continue;
+
+    } else if (ld.tokens[0] == ".align") {
+      int align_amount = std::stoi(ld.tokens[1], nullptr, 0);
+      int padding_amount = (align_amount - (current_addr % align_amount)) % align_amount;
+      current_addr += padding_amount;
+      lines.push_back(ld);
+      continue;
+
+    } else if (ld.tokens[0] == ".include") {
       std::ifstream include_file(ld.tokens[1], std::ios::binary | std::ios::ate);
+
       if (!include_file.is_open()) {
         std::cerr << "Could not open include file: " << ld.tokens[1] << std::endl;
         return 1;
       }
+
       std::streamsize size = include_file.tellg();
       current_addr += (size + 1) / 2;
       lines.push_back(ld);
@@ -135,18 +151,24 @@ int main(int argc, char *argv[]) {
       output_file.write(reinterpret_cast<const char *>(&number), 2);
       pc += 1;
       continue;
+    } else if (tokens[0] == ".skip") {
+      int skip_amount = std::stoi(tokens[1], nullptr, 0);
+      pc += skip_amount;
+      continue;
     } else if (tokens[0] == ".padding") {
       int padding_amount = std::stoi(tokens[1], nullptr, 0);
+      uint16_t zero = 0;
       for (int i = 0; i < padding_amount; i++) {
-        output_file.write(reinterpret_cast<const char *>(0), 2);
+        output_file.write(reinterpret_cast<const char *>(&zero), 2);
         pc += 1;
       }
       continue;
     } else if (tokens[0] == ".align") {
       int align_amount = std::stoi(tokens[1], nullptr, 0);
-      int padding_amount = pc % align_amount;
+      int padding_amount = (align_amount - (pc % align_amount)) % align_amount;
+      uint16_t zero = 0;
       for (int i = 0; i < padding_amount; i++) {
-        output_file.write(reinterpret_cast<const char *>(0), 2);
+        output_file.write(reinterpret_cast<const char *>(&zero), 2);
         pc += 1;
       }
       continue;
