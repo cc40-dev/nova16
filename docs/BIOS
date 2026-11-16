@@ -1,17 +1,27 @@
-BIOS jump table:
+BIOS functions:
 
-0x0309:
 bswitch
-switch cartridge banks and go back immediately
-param(s): bank_num
 
-0x0310:
 bswitch_to
-switch cartridge banks and go to destination
-param(s): bank_num, destination
 
-0x0310:
 bswitch_dyn
-switch cartridge banks and go to destination stored in address
-param(s): bank_num, address
 
+disp_goto_xy
+
+fill_display
+
+render_pixel
+
+render_hori_line
+
+render_hori_given_addr
+
+render_line
+
+render_tri_hollow
+
+render_rect_hollow
+
+render_rect_full
+
+print_str
