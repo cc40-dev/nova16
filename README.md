@@ -15,13 +15,19 @@ Checklist to release:
 - Custom ISA (complete)
 - Assembler (complete)
 - Labels and raw data insertion features for assembler (complete)
-- Immediate BIOS (complete..? no jump table for NonImm BIOS because NonImm BIOS
-  is prereq)
-- NonImm BIOS functions, will take a while
+- Immediate BIOS (complete)
 - Cartridge Creator (complete)
-- Emulator LLE (mostly done)
+- Emulator LLE (complete)
 - Emulator HLE
 - Add display, audio, and other I/O to emulator
+
+- Simple demo
+
+Post release:
+
+- Finish nonimm BIOS full implementation
+- Make in logisim maybe
+- Finish custom_lang maybe
 
 ## Operators, Registers, and Instructions
 
