@@ -9,25 +9,6 @@
 #include <sys/types.h>
 #include <vector>
 #include <array>
-#include <unordered_map>
-
-std::unordered_map<uint16_t, bool> op_imm_or_reg { // false is imm, true is reg
-    {0b00000, false},   {0b00001, false},
-    {0b00010, false},   {0b00011, false},
-    {0b00110, true},    {0b00111, true},
-    {0b01000, true},    {0b01001, true},
-    {0b01010, true},    {0b01011, false},
-    {0b01100, false},   {0b01101, true},
-    {0b01110, true},    {0b01111, true},
-    {0b10000, false},   {0b10010, true},
-    {0b10011, true},    {0b10100, true},
-    {0b10101, true},    {0b10110, true},
-    {0b10111, true},    {0b11000, false},
-    {0b11001, false},   {0b11010, true},
-    {0b11011, false},   {0b11100, false},
-    {0b11101, false},   {0b11110, false}
-};
-
 
 void display_flags(std::string argvzero){
     std::cerr << "Usage: " << argvzero << " -flag <input_file.rom>\n"
@@ -37,14 +18,26 @@ void display_flags(std::string argvzero){
               << "-w\tRun disc in permanent write mode\n";
 }
 
-// the next functions until main func are mainly just meant for mutating
-// things that are IN main func, or get things from main by ref and doing a
-// thing related to it.
+// TODO: FINISH ST and LD
+void Emu::load(uint16_t reg, uint16_t addr){
+  return;
+}
 
-void load(){}
+void Emu::store(uint16_t reg, uint16_t addr){
+  // early exit for input
+  if (addr <= 0x000f) {
+    return;
+  }
+  // early exit for immediate bios and font
+  if (0x0080 <= addr && addr <= 0x0400){
+    return;
+  }
+  // early exit for non immediate bios
+  if (0x04800 <= addr && addr <= 0x67ff){
+    return;
+  }
 
-void store(){}
-
+}
 
 void Emu::cart_bswitch(uint16_t bank_num){
   for(int i = 0; i < 16384; i++){
@@ -64,6 +57,34 @@ void Emu::font_bswitch(uint16_t banknum){
   for(int i = 0; i < 128; i++){
     memory[i + 0x381] = font[banknum][i];
   }
+}
+
+// TODO: FINISH HLE and other jumpy stuff
+void Emu::jump(uint16_t addr){
+  // early exit if its just a regular jump
+  if (!(addr >= 0x4800 && addr <= 0x67ff)){
+    program_counter = addr - 1;
+    return;
+  }
+
+  // switch statement for HLE
+  switch(addr) {
+    // this is not the real jumptable, but it doesn't matter since no LLE anyways
+    case 0x4800:
+      cart_bswitch(memory[0x0401]);
+      break;
+    case 0x4801:
+      cart_bswitch(memory[0x0401]);
+      jump(memory[0x0402]);
+    case 0x04802:
+      cart_bswitch(memory[0x0401]);
+      jump(memory[memory[0x0402]]);
+  }
+}
+
+void Emu::emu_return(){
+  program_counter = returns.back();
+  returns.pop_back();
 }
 
 int main(int argc, char *argv[]) {
@@ -139,7 +160,6 @@ int main(int argc, char *argv[]) {
       int16_t signed_immediate = (immediate << 5) >> 5;
 
       //  TODO: Add HLE for jumps (intercept bios func jumps)
-      //  TODO: Add full proper carry flag support
       //  TODO: Add audio and visual output
       //  TODO: Add support for general HLE things
       switch (op) {
@@ -175,10 +195,11 @@ int main(int argc, char *argv[]) {
           computer.registers[reg2] = computer.registers[reg1];
           break;
         case Op::SWP:
-          // using xor to swap the regs
-          computer.registers[reg1] = computer.registers[reg1] ^ computer.registers[reg2];
-          computer.registers[reg2] = computer.registers[reg1] ^ computer.registers[reg2];
-          computer.registers[reg1] = computer.registers[reg1] ^ computer.registers[reg2];
+          {
+            uint16_t backup = computer.registers[reg1];
+            computer.registers[reg1] = computer.registers[reg2];
+            computer.registers[reg2] = backup;
+          }
           break;
         case Op::CMP:
           computer.carry = computer.registers[reg1] < computer.registers[reg2];

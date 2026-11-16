@@ -36,6 +36,7 @@ enum : uint16_t{
   HLT   = 0b11110,
 };
 }
+
 namespace Reg{
 enum : uint16_t{
   A = 0,
@@ -49,23 +50,27 @@ enum : uint16_t{
 };
 }
 
-// I put every var here so that everything doesnt have to be in main() func
 struct Emu{
   std::vector<std::array<uint16_t, 16384>> cartridge;
   std::array<std::array<uint16_t, 20480>, 3> display;
   std::array<std::array<uint16_t, 128>, 10> font;
+
   std::array<uint16_t, 65536> memory;
-  std::vector<uint16_t> returns;
   std::array<uint16_t, 8> registers;
+
+  std::vector<uint16_t> returns;
   uint16_t program_counter = 2048; // start at this because program starts at 2048
+  
   bool carry = false; // carry flag
   bool clock = true; // decides if the computer is running or not
 
   void load(uint16_t reg, uint16_t addr);
   void store(uint16_t reg, uint16_t addr);
+
   void cart_bswitch(uint16_t banknum);
   void disp_bswitch(uint16_t banknum);
   void font_bswitch(uint16_t banknum);
+
   void jump(uint16_t addr);
   void emu_return();
 };
