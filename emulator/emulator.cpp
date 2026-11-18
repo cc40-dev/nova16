@@ -1,14 +1,14 @@
 #include "emulator.hpp"
 
 #include <cstring>
-// #include <fstream>
 #include <iostream>
-// #include <string>
 #include <cstdint>
-// #include <filesystem>
 #include <sys/types.h>
 #include <vector>
 #include <array>
+// #include <fstream>
+// #include <filesystem>
+// #include <string>
 
 void display_flags(std::string argvzero){
     std::cerr << "Usage: " << argvzero << " -flag <input_file.rom>\n"
@@ -18,76 +18,14 @@ void display_flags(std::string argvzero){
               << "-w\tRun disc in permanent write mode\n";
 }
 
-// TODO: FINISH ST and LD
-void Emu::load(uint16_t reg, uint16_t addr){
-  return;
-}
-
-void Emu::store(uint16_t reg, uint16_t addr){
-  // early exit for input
-  if (addr <= 0x000f) {
-    return;
-  }
-  // early exit for immediate bios and font
-  if (0x0080 <= addr && addr <= 0x0400){
-    return;
-  }
-  // early exit for non immediate bios
-  if (0x04800 <= addr && addr <= 0x67ff){
-    return;
-  }
-
-}
-
-void Emu::cart_bswitch(uint16_t bank_num){
-  for(int i = 0; i < 16384; i++){
-    memory[i + 2048] = cartridge[bank_num][i];
-  }
-  return;
-}
-
-void Emu::disp_bswitch(uint16_t banknum){
-  for(int i = 0; i < 20480; i++){
-    memory[i + 45056] = display[banknum][i];
-  }
-  return;
-}
-
-void Emu::font_bswitch(uint16_t banknum){
-  for(int i = 0; i < 128; i++){
-    memory[i + 0x381] = font[banknum][i];
-  }
-}
-
-// TODO: FINISH HLE and other jumpy stuff
-void Emu::jump(uint16_t addr){
-  // early exit if its just a regular jump
-  if (!(addr >= 0x4800 && addr <= 0x67ff)){
-    program_counter = addr - 1;
-    return;
-  }
-
-  // switch statement for HLE
-  switch(addr) {
-    // this is not the real jumptable, but it doesn't matter since no LLE anyways
-    case 0x4800:
-      cart_bswitch(memory[0x0401]);
-      break;
-    case 0x4801:
-      cart_bswitch(memory[0x0401]);
-      jump(memory[0x0402]);
-    case 0x04802:
-      cart_bswitch(memory[0x0401]);
-      jump(memory[memory[0x0402]]);
-  }
-}
-
 void Emu::emu_return(){
   program_counter = returns.back();
   returns.pop_back();
 }
 
 int main(int argc, char *argv[]) {
+
+  // TODO: get args better
 
   if (argc != 3 || std::strlen(argv[1]) != 2) {
     display_flags(argv[0]);
@@ -161,7 +99,6 @@ int main(int argc, char *argv[]) {
 
       //  TODO: Add HLE for jumps (intercept bios func jumps)
       //  TODO: Add audio and visual output
-      //  TODO: Add support for general HLE things
       switch (op) {
         // no NOP case because its the same as default
         case Op::JMP:
@@ -282,6 +219,5 @@ int main(int argc, char *argv[]) {
           break;
       }
     }
-
   return 0;
 }
