@@ -59,10 +59,11 @@ disp_goto_xy:
 # display banked accordingly
 # display address in A
 ################################################################################
+#  TODO: This looks weird to me maybe I should revise this
 
 # set display bank accordingly
 LD 0x0401
-SHR 6
+SHR 6 # y // 64
 ST 0x001b
 # set B to 320
 CLR A
@@ -531,6 +532,20 @@ rrec_hollow_loop3_end:
 RET
 
 ################################################################################
+render_tri_full:
+# renders a filled triangle
+# params:
+# 1 - y1_position
+# 2 - x1_position
+# 3 - color
+# 4 - y2_position
+# 5 - x2_position
+# 6 - y3_position
+# 7 - x3_position
+################################################################################
+#  TODO:
+
+################################################################################
 render_rect_full:
 # renders a filled rectangle
 # params:
@@ -809,6 +824,13 @@ print_str_loop_end:
 RET
 
 ################################################################################
+print_newlined:
+# print a string
+# monospace with newlines
+################################################################################
+
+
+################################################################################
 point3d_to_point2d:
 # convert a 3d coordinate to a 2d coordinate on fill_display
 # params:
@@ -851,3 +873,14 @@ ADDI 160 # the display is 320 wide so 320 / 2
 ST 0x0412
 
 RET
+
+################################################################################
+div_mod:
+# divides and gives remainder
+# params:
+# numerator
+# denominator
+# returns:
+# quotient
+# modulo
+################################################################################
