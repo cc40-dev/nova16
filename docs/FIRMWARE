@@ -1,57 +1,198 @@
-sys firmware library functions:
+system firmware library functions reference
 
-bswitch
+this document provides detailed descriptions, parameters, and return values for
+all functions available in the nova16 system firmware library.
 
-bswitch_to
+1. bswitch
+  description: switch memory banks. use JL for this bank function.
+  params:
+    - 1 - bank_num: the bank number to switch to.
 
-bswitch_dyn
+2. bswitch_to
+  description: switch memory banks as well as jump to a destination. do not
+    use JL to call this; use JMP.
+  params:
+    - 1 - bank_num: the bank number to switch to.
+    - 2 - destination: the target address to jump to.
 
-disp_goto_xy
+3. bswitch_dyn
+  description: switch memory banks, read an address stored in a memory location,
+    and jump there dynamically. do not use JL to call this; use JMP.
+  params:
+    - 1 - bank_num: the bank number to switch to.
+    - 2 - address: the memory address containing the destination address.
 
-fill_display
+4. disp_goto_xy
+  description: calculate the display address for coordinates (x, y) while
+    handling display bank switching. assumes y is between 0 and 191, and x is
+    between 0 and 319.
+  params:
+    - 1 - y_position: y coordinate (0-191).
+    - 2 - x_position: x coordinate (0-319).
+  results:
+    - display banked accordingly.
+    - display memory address stored in register A.
 
-render_pixel
+5. fill_display
+  description: fill the display with a solid color.
+  params:
+    - 1 - color: color value to fill the display with.
 
-render_hori_line
+6. render_pixel
+  description: render a single pixel at specific coordinates with a given color.
+  params:
+    - 1 - y_position: y coordinate.
+    - 2 - x_position: x coordinate.
+    - 3 - color: color of the pixel.
 
-render_hori_given_addr
+7. render_hori_line
+  description: render a 1-pixel thick horizontal line. can loop over to the
+    next row if necessary.
+  params:
+    - 1 - y_position: starting y coordinate.
+    - 2 - x_position: starting x coordinate.
+    - 3 - color: color of the line.
+    - 4 - length: length of the line in pixels.
 
-render_line
+8. render_hori_given_addr
+  description: render a horizontal line starting from a given display address
+    (useful for rendering pre-saved video or images).
+  params:
+    - 1 - addr: starting display address.
+    - 2 - color: color of the line.
+    - 3 - length: length of the line in pixels.
 
-render_tri_hollow
+9. render_line
+  description: render a 1-pixel thick line using bresenham's line algorithm.
+    automatically determines whether to use shallow or steep line rendering.
+  params:
+    - 1 - y1_position: starting y coordinate.
+    - 2 - x1_position: starting x coordinate.
+    - 3 - color: line color.
+    - 4 - y2_position: ending y coordinate.
+    - 5 - x2_position: ending x coordinate.
 
-render_rect_hollow
+10. render_tri_hollow
+  description: render a hollow triangle defined by three vertices.
+  params:
+    - 1 - y1_position: vertex 1 y coordinate.
+    - 2 - x1_position: vertex 1 x coordinate.
+    - 3 - color: outline color.
+    - 4 - y2_position: vertex 2 y coordinate.
+    - 5 - x2_position: vertex 2 x coordinate.
+    - 6 - y3_position: vertex 3 y coordinate.
+    - 7 - x3_position: vertex 3 x coordinate.
 
-render_elipse_hollow
+11. render_rect_hollow
+  description: render a hollow rectangle.
+  params:
+    - 1 - y_position: top-left y coordinate.
+    - 2 - x_position: top-left x coordinate.
+    - 3 - color: rectangle color.
+    - 4 - y_size: height of the rectangle.
+    - 5 - x_size: width of the rectangle.
 
-render_tri_full
+12. render_elipse_hollow
+  description: render a hollow ellipse outline.
+  params:
+    - center coordinates, radii/dimensions, and color.
 
-render_rect_full
+13. render_tri_full
+  description: render a filled triangle.
+  params:
+    - 1 - y1_position: vertex 1 y coordinate.
+    - 2 - x1_position: vertex 1 x coordinate.
+    - 3 - color: fill color.
+    - 4 - y2_position: vertex 2 y coordinate.
+    - 5 - x2_position: vertex 2 x coordinate.
+    - 6 - y3_position: vertex 3 y coordinate.
+    - 7 - x3_position: vertex 3 x coordinate.
 
-render_elipse_full
+14. render_rect_full
+  description: render a filled rectangle.
+  params:
+    - 1 - y_position: top-left y coordinate.
+    - 2 - x_position: top-left x coordinate.
+    - 3 - color: fill color.
+    - 4 - y_size: height.
+    - 5 - x_size: width.
 
-render_textured_tri
+15. render_elipse_full
+  description: render a filled ellipse.
 
-render_dithered_tri
+16. render_textured_tri
+  description: render a textured triangle.
 
-render_textured_rect
+17. render_dithered_tri
+  description: render a dithered triangle.
 
-render_dithered_rect
+18. render_textured_rect
+  description: render a textured rectangle.
 
-render_sprite
+19. render_dithered_rect
+  description: render a dithered rectangle.
 
-print_char
+20. render_sprite
+  description: render a sprite graphic to the display buffer.
 
-print_str
+21. print_char
+  description: print a single monospace character.
+  params:
+    - 1 - y_position: y coordinate.
+    - 2 - x_position: x coordinate.
+    - 3 - character: character glyph / code.
+    - 4 - color: text color.
 
-print_newlined
+22. print_str
+  description: print a string (monospace with no automatic newlines).
+  params:
+    - 1 - y_position: y coordinate.
+    - 2 - x_position: x coordinate.
+    - 3 - string_length: length of the string.
+    - 4 - color: text color.
+    - 5 - string_addr: memory address of the string data.
 
-point3d_to_point2d
+23. print_newlined
+  description: print a string with newline support (monospace).
 
-div_mod
+24. point3d_to_point2d
+  description: convert a 3d coordinate to a 2d projection coordinate for the
+    display.
+  params:
+    - 1 - x: 3d x coordinate.
+    - 2 - y: 3d y coordinate.
+    - 3 - z: 3d z coordinate.
+  returns:
+    - 1 - y: projected 2d y coordinate.
+    - 2 - x: projected 2d x coordinate.
 
-sin_fancy
+25. div_mod
+  description: perform division and calculate the remainder.
+  params:
+    - 1 - numerator.
+    - 2 - denominator.
+  returns:
+    - 1 - quotient.
+    - 2 - modulo.
 
-cos_fancy
+26. sin_fancy
+  description: get sin for any integer angle from the sin table.
+  params:
+    - 1 - angle.
+  returns:
+    - 1 - value.
 
-tan_fancy
+27. cos_fancy
+  description: get cos for any integer angle from the sin table.
+  params:
+    - 1 - angle.
+  returns:
+    - 1 - value.
+
+28. tan_fancy
+  description: get tan for any integer angle from the tan table (dont expect
+    invalid angles to work).
+  params:
+    - 1 - angle.
+  returns:
+    - 1 - value.
