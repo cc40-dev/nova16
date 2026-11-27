@@ -1,0 +1,38 @@
+cmake_minimum_required(VERSION 3.24)
+project(Nova16 C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+include(FetchContent)
+fetchcontent_declare(
+  SDL3
+  GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+  GIT_TAG release-3.4.20
+  GIT_SHALLOW TRUE
+)
+fetchcontent_makeavailable(SDL3)
+
+add_executable(assembler assembler/assembler.cpp)
+target_include_directories(assembler PRIVATE assembler)
+
+add_executable(emulator
+  emulator/emulator.cpp
+  emulator/bank_switching.cpp
+  emulator/jump_hle.cpp
+  emulator/st_ld.cpp
+)
+target_include_directories(emulator PRIVATE emulator)
+target_link_libraries(emulator PRIVATE SDL3::SDL3)
+
+add_executable(cartridge_creator cartridge_creator/cartridge_creator.cpp)
+
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+add_custom_target(build_bios ALL
+  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/system/bios_gen.py"
+  COMMAND $<TARGET_FILE:assembler> "${CMAKE_SOURCE_DIR}/system/firmware.asm"
+  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+  DEPENDS assembler
+)

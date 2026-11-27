@@ -3,7 +3,7 @@ import array
 import os
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
-immediate_bios_path = os.path.join(script_dir, "i_bios.bin")
+immediate_bios_path = os.path.join(script_dir, "bios.bin")
 
 lookup_table_list = []
 

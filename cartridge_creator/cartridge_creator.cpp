@@ -13,14 +13,14 @@ constexpr std::size_t MAX_BANKS = 65536;
 void print_usage(const std::string& argv_zero) {
   std::cout
     << "Usage:\n"
-    << argv_zero << " <file1.bin> <file2.novadisc> .. <file_65536.novadisc> -o fileout.rom\n"
+    << argv_zero << " <file1.bin> <file2.bin> .. <file_65536.bin> -o fileout.rom\n"
     << "Example:\n"
-    << argv_zero << " hello.novadisc bye.novadisc meow.novadisc -o myprogram.rom\n";
+    << argv_zero << " hello.bin bye.bin meow.bin -o myprogram.rom\n";
 }
 
 int main(int argc, char* argv[]) {
 
-  const std::string tag = "MYCPU_CART";
+  const std::string tag = "NOVA16_CART";
 
   int filecount;  // not actually the file count but rather 1 more than it
   std::string filename;
