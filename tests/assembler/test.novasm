@@ -1,8 +1,0 @@
-ADDI 8
-SWP A B
-CLR I
-INC 3
-CLR A
-ADD A B
-INC -1
-JZ -2
