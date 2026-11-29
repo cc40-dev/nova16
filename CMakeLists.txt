@@ -19,7 +19,7 @@ target_include_directories(assembler PRIVATE assembler)
 
 add_executable(emulator
   emulator/emulator.cpp
-  emulator/bank_switching.cpp
+  emulator/cycle.cpp
   emulator/jump_hle.cpp
   emulator/st_ld.cpp
 )
@@ -30,9 +30,11 @@ add_executable(cartridge_creator cartridge_creator/cartridge_creator.cpp)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-add_custom_target(build_bios ALL
+add_custom_target(
+  build_bios ALL
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/system/bios_gen.py"
   COMMAND $<TARGET_FILE:assembler> "${CMAKE_SOURCE_DIR}/system/firmware.asm"
   WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
   DEPENDS assembler
+  COMMENT "Generating BIOS and assembling firmware"
 )
