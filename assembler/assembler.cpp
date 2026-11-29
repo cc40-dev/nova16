@@ -33,22 +33,40 @@ void syntax_error(std::string snippet) {
   std::cerr << "Invalid syntax: " << snippet << '\n';
 }
 
+void print_usage(std::string argvzero) {
+  std::cerr
+    << "Usage: \n"
+    << argvzero << " <input_file.asm>\n"
+    << argvzero << " <input_file.asm> -o <output_path>";
+}
+
 int main(int argc, char *argv[]) {
 
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <input_file.asm>" << '\n';
+  //  TODO: I know this is ugly code, I will refactor later when needed
+
+  if ((argc != 2) && (argc != 4)) {
+    print_usage(argv[0]);
+    return 1;
+  }
+
+  if (argc == 4 && std::string(argv[2]) != "-o") {
+    print_usage(argv[0]);
     return 1;
   }
 
   std::string input_path = argv[1];
-  if (input_path.length() < 4 ||
-      input_path.substr(input_path.length() - 4) != ".asm") {
+  if (!input_path.ends_with(".asm")) {
     std::cerr << "Input file must have .asm extension" << '\n';
     return 1;
   }
 
-  std::string output_path =
-      input_path.substr(0, input_path.length() - 4) + ".bin";
+  std::string output_path;
+  if (argc == 2) {
+    output_path =
+        input_path.substr(0, input_path.length() - 4) + ".bin";
+  } else {
+    output_path = std::string(argv[3]);
+  }
 
   std::ifstream input_file(input_path);
   if (!input_file.is_open()) {
