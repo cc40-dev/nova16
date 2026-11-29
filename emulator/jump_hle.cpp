@@ -1,5 +1,12 @@
 #include "emulator.hpp"
 
+void Emu::cart_bswitch(uint16_t bank_num){
+  for(int i = 0; i < 16384; i++){
+    memory[i + 2048] = cartridge[bank_num][i];
+  }
+  return;
+}
+
 //  TODO: FINISH HLE and other jumpy stuff
 void Emu::jump(uint16_t addr){
   // early exit if its just a regular jump
@@ -21,7 +28,7 @@ void Emu::jump(uint16_t addr){
       cart_bswitch(memory[0x0401]);
       jump(memory[memory[0x0402]]);
     case 0x4803: // disp_goto_xy
-      disp_bswitch(memory[0x0401] >> 6);
+      memory[0x001b] = memory[0x0401] >> 6;
       registers[Reg::A] = ~(memory[0x0401] * 320 + memory[0x0402]);
   }
 }

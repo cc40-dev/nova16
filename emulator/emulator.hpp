@@ -1,6 +1,59 @@
+#include "SDL3/SDL_video.h"
 #include <cstdint>
 #include <vector>
 #include <array>
+#include <memory>
+#include <SDL3/SDL.h>
+
+struct SdlWindowDeleter {
+    void operator()(SDL_Window *window) const noexcept {
+        if (window) {
+            SDL_DestroyWindow(window);
+        }
+    }
+};
+
+struct SdlRendererDeleter {
+    void operator()(SDL_Renderer *renderer) const noexcept {
+        if (renderer) {
+            SDL_DestroyRenderer(renderer);
+        }
+    }
+};
+
+struct Emu{
+  std::vector<std::array<uint16_t, 16384>> cartridge;
+
+  std::array<std::array<uint16_t, 128>, 10> font;
+
+  std::array<uint16_t, 65536> memory;
+  std::array<uint16_t, 8> registers;
+
+  std::unique_ptr<SDL_Window, SdlWindowDeleter> window;
+  std::unique_ptr<SDL_Renderer, SdlRendererDeleter> renderer;
+
+  std::vector<uint16_t> returns;
+  uint16_t program_counter = 2048; // start at this because program starts at 2048
+
+  bool carry = false; // carry flag
+  bool clock = true; // decides if the computer is running or not
+
+  void load(uint16_t reg, uint16_t addr);
+  void store(uint16_t reg, uint16_t addr);
+
+  void cart_bswitch(uint16_t banknum);
+
+  void jump(uint16_t addr);
+  void emu_return();
+
+  void cycle();
+
+  uint16_t& cart_bank = memory[0x001a];
+  uint16_t& disp_bank = memory[0x001b];
+  uint16_t& font_bank = memory[0x001c];
+
+};
+
 
 namespace Op{
 enum : uint16_t{
@@ -49,28 +102,3 @@ enum : uint16_t{
   I = 7
 };
 }
-
-struct Emu{
-  std::vector<std::array<uint16_t, 16384>> cartridge;
-  std::array<std::array<uint16_t, 20480>, 3> display;
-  std::array<std::array<uint16_t, 128>, 10> font;
-
-  std::array<uint16_t, 65536> memory;
-  std::array<uint16_t, 8> registers;
-
-  std::vector<uint16_t> returns;
-  uint16_t program_counter = 2048; // start at this because program starts at 2048
-  
-  bool carry = false; // carry flag
-  bool clock = true; // decides if the computer is running or not
-
-  void load(uint16_t reg, uint16_t addr);
-  void store(uint16_t reg, uint16_t addr);
-
-  void cart_bswitch(uint16_t banknum);
-  void disp_bswitch(uint16_t banknum);
-  void font_bswitch(uint16_t banknum);
-
-  void jump(uint16_t addr);
-  void emu_return();
-};
