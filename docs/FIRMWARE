@@ -166,7 +166,17 @@ all functions available in the nova16 system firmware library.
     - 1 - y: projected 2d y coordinate.
     - 2 - x: projected 2d x coordinate.
 
-25. div_mod
+25. point3d_rot
+  description: rotate a 3d coordinate.
+  params:
+    - 1 - x: 3d x coordinate.
+    - 2 - y: 3d y coordinate.
+    - 3 - z: 3d z coordinate.
+    - 4 - yaw: rotation around y axis.
+    - 5 - pitch: rotation around x axis.
+    - 6 - roll: rotation around z axis.
+
+26. div_mod
   description: perform division and calculate the remainder.
   params:
     - 1 - numerator.
@@ -175,24 +185,65 @@ all functions available in the nova16 system firmware library.
     - 1 - quotient.
     - 2 - modulo.
 
-26. sin_fancy
+27. sin_fancy
   description: get sin for any integer angle from the sin table.
   params:
     - 1 - angle.
   returns:
     - 1 - value.
+    - 2 - sign.
 
-27. cos_fancy
+28. cos_fancy
   description: get cos for any integer angle from the sin table.
   params:
     - 1 - angle.
   returns:
     - 1 - value.
+    - 2 - sign.
 
-28. tan_fancy
+29. tan_fancy
   description: get tan for any integer angle from the tan table (dont expect
     invalid angles to work).
   params:
     - 1 - angle.
   returns:
     - 1 - value.
+    - 2 - sign.
+
+30. asin
+  description: take fixed point (8.8) value and return an angle via
+    approximation.
+  params:
+    - 1 - value.
+  returns:
+    - 1 - angle.
+
+31. acos
+  description: take fixed point (8.8) value and return an angle via
+    approximation.
+  params:
+    - 1 - value.
+  returns:
+    - 1 - angle.
+
+32. atan
+  description: take fixed point (8.8) value and return an angle via
+    approximation.
+  params:
+    - 1 - value.
+  returns:
+    - 1 - angle.
+
+33. mem_copy
+  description: copy from one area of memory to another.
+  params:
+    - 1 - origin_pointer.
+    - 2 - destination_pointer.
+    - 3 - size.
+
+34. mem_fill
+  description: fill an area with a random value.
+  params:
+    - 1 - value.
+    - 2 - destination_pointer.
+    - 3 - size.

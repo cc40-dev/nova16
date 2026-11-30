@@ -10,7 +10,8 @@
 
 static const std::unordered_map<std::string, uint16_t> regname_to_num{
     {"A", 0}, {"B", 1}, {"C", 2}, {"D", 3},
-    {"E", 4}, {"F", 5}, {"G", 6}, {"I", 7}};
+    {"E", 4}, {"F", 5}, {"G", 6}, {"I", 7}
+};
 
 static const std::unordered_map<std::string, OperatorInfo> opname_to_info{
     {"NOP", {0b00000, 0, 0}},  {"JMP", {0b00001, 1, 0}},
@@ -27,7 +28,8 @@ static const std::unordered_map<std::string, OperatorInfo> opname_to_info{
     {"NOT", {0b10111, 0, 1}},  {"SHL", {0b11000, 1, 0}},
     {"SHR", {0b11001, 1, 0}},  {"MUL", {0b11010, 0, 2}},
     {"ADDI", {0b11011, 1, 0}}, {"JANZ", {0b11100, 1, 0}},
-    {"JAZ", {0b11101, 1, 0}},  {"HLT", {0b11110, 0, 0}}};
+    {"JAZ", {0b11101, 1, 0}},  {"HLT", {0b11110, 0, 0}}
+};
 
 void syntax_error(std::string snippet) {
   std::cerr << "Invalid syntax: " << snippet << '\n';
