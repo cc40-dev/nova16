@@ -18,8 +18,11 @@ add_executable(assembler assembler/assembler.cpp)
 target_include_directories(assembler PRIVATE assembler)
 
 add_executable(emulator
-  emulator/emulator.cpp
+  emulator/audio.cpp
   emulator/cycle.cpp
+  emulator/emulator.cpp
+  emulator/init.cpp
+  emulator/input.cpp
   emulator/jump_hle.cpp
   emulator/st_ld.cpp
 )
