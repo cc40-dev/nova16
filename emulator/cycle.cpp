@@ -118,5 +118,5 @@ void Emu::cycle(){
   default:
     break;
   }
-  program_counter++;
+  ++program_counter;
 }

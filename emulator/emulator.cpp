@@ -1,5 +1,7 @@
 #include "emulator.hpp"
+#include "SDL3/SDL_render.h"
 
+#include <chrono>
 #include <cstring>
 #include <iostream>
 #include <sys/types.h>
@@ -11,7 +13,6 @@
 void display_flags(std::string argvzero) {
   std::cerr << "Usage: " << argvzero << " <input_file.rom> -flags\n"
             << "Flags: \n"
-            << "w\tAllow writing to cartridge during runtime\n"
             << "-s\tSave to cartridge on exit\n";
 }
 
@@ -48,44 +49,21 @@ int main(int argc, char *argv[]) {
   }
 
   Emu computer{};
-
-  /* cartridge loading will have to be changed due to how everything is stored
-  being changed
-
-  { // Loading disc
-    std::string input_path = argv[2];
-    if (input_path.length() < 9 ||
-        input_path.substr(input_path.length() - 9) != ".novadisc") {
-      std::cerr << "Input file must have .novadisc extension" << std::endl;
-      return 1;
-    }
-
-    std::ifstream input_file(input_path, std::ios::binary);
-
-    if (!input_file.is_open()) {
-      std::cerr << "Could not open input file: " << input_path << std::endl;
-      return 1;
-    }
-
-    uint16_t* disc_address = &memory[2048];
-    input_file.read(reinterpret_cast<char*>(disc_address), 16384 *
-  sizeof(uint16_t));
-
-  }
-
-  { // Loading BIOS
-    std::filesystem::path bios_path =
-  std::filesystem::path(argv[0]).parent_path() / "bios.bin"; std::ifstream
-  bios_file(bios_path, std::ios::binary); if (!bios_file.is_open()) { std::cerr
-  << "Could not open BIOS"; return 1;
-    }
-  }
-  */
+  computer.init(argv[2]);
 
   while (computer.clock) {
-    for (int i = 0; i < 10000 && computer.clock; i++) {
-      computer.cycle();
+    for (int i = 0; i < 4 && computer.clock; ++i) {
+      // handle input and audio at 240hz
+      // audio is currently not a priority
+      computer.tick_io();
+      computer.tick_audio();
+      auto start = std::chrono::steady_clock::now();
+      auto duration = std::chrono::duration<double, std::milli>(1000.0 / 240.0);
+      while (computer.clock && (std::chrono::steady_clock::now() - start) < duration) {
+        computer.cycle();
+      }
     }
+    SDL_RenderPresent(computer.renderer.get());
   }
   return 0;
 }

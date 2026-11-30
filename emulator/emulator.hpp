@@ -1,4 +1,5 @@
 #include "SDL3/SDL_video.h"
+#include <string>
 #include <cstdint>
 #include <vector>
 #include <array>
@@ -38,6 +39,8 @@ struct Emu{
   bool carry = false; // carry flag
   bool clock = true; // decides if the computer is running or not
 
+  bool init(const std::string& input_path);
+
   void load(uint16_t reg, uint16_t addr);
   void store(uint16_t reg, uint16_t addr);
 
@@ -47,11 +50,8 @@ struct Emu{
   void emu_return();
 
   void cycle();
-
-  uint16_t& cart_bank = memory[0x001a];
-  uint16_t& disp_bank = memory[0x001b];
-  uint16_t& font_bank = memory[0x001c];
-
+  void tick_io();
+  void tick_audio();
 };
 
 
