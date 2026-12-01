@@ -1,11 +1,8 @@
 #include "emulator.hpp"
-#include "SDL3/SDL_render.h"
 
-#include <chrono>
 #include <cstring>
 #include <iostream>
 #include <sys/types.h>
-#include <vector>
 // #include <fstream>
 // #include <filesystem>
 // #include <string>
@@ -16,10 +13,6 @@ void display_flags(std::string argvzero) {
             << "-s\tSave to cartridge on exit\n";
 }
 
-void Emu::emu_return() {
-  program_counter = returns.back();
-  returns.pop_back();
-}
 
 int main(int argc, char *argv[]) {
 
@@ -49,21 +42,20 @@ int main(int argc, char *argv[]) {
   }
 
   Emu computer{};
-  computer.init(argv[2]);
+  computer.init();
 
-  while (computer.clock) {
-    for (int i = 0; i < 4 && computer.clock; ++i) {
-      // handle input and audio at 240hz
-      // audio is currently not a priority
-      computer.tick_io();
-      computer.tick_audio();
-      auto start = std::chrono::steady_clock::now();
-      auto duration = std::chrono::duration<double, std::milli>(1000.0 / 240.0);
-      while (computer.clock && (std::chrono::steady_clock::now() - start) < duration) {
-        computer.cycle();
-      }
-    }
-    SDL_RenderPresent(computer.renderer.get());
+  if (!computer.load_cart(argv[2])) {
+    return 1;
   }
+
+  switch(mode){
+    case 0:
+      computer.run_normal();
+      break;
+    case 1:
+      computer.run_debug();
+      break;
+  }
+
   return 0;
 }

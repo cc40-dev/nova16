@@ -1,0 +1,4 @@
+.skip 2048
+CLR A
+ADDI 42
+HLT

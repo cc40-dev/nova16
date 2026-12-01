@@ -1,0 +1,8 @@
+CLR A
+CLR I
+INC 5
+ADDI 5
+INC -1
+JZ 2
+JMP -2
+HLT

@@ -9,7 +9,9 @@ void Emu::cycle(){
 
   uint16_t immediate =
     memory[program_counter] & 0b0000011111111111;
-  int16_t signed_immediate = (immediate << 5) >> 5;
+  // logical shift immediate 5 left to move the sign bit to the top, then arithmetic shift 5 right
+  // this sign extends 11 bit to 16 bit
+  int16_t signed_immediate = static_cast<int16_t>(immediate << 5) >> 5;
 
   //  TODO: Add HLE for jumps (intercept bios func jumps)
   //  TODO: Add audio and visual output
@@ -100,8 +102,8 @@ void Emu::cycle(){
     __builtin_mul_overflow(registers[reg1], registers[reg2], &registers[Reg::A]);
     break;
   case Op::ADDI:
-    __builtin_add_overflow(registers[Reg::A], signed_immediate, &registers[Reg::A]);
-    break;
+      __builtin_add_overflow(registers[Reg::A], signed_immediate, &registers[Reg::A]);
+      break;
   case Op::JANZ:
     if (registers[Reg::A]) {
       jump(program_counter + signed_immediate);

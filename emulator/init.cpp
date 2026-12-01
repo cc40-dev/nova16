@@ -1,7 +1,7 @@
 #include "emulator.hpp"
 #include <iostream>
 
-bool Emu::init(const std::string& input_path) {
+bool Emu::init() {
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
     std::cerr << "SDL initialization failed: " << SDL_GetError() << "\n";
     return false;
