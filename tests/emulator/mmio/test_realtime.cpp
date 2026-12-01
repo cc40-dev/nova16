@@ -18,13 +18,9 @@ int main() {
     return 1;
   }
 
-  emu.window.reset(SDL_CreateWindow("Nova16 Realtime Input Monitor", 640, 480,
+  emu.window.reset(SDL_CreateWindow("Nova16 Realtime Input Monitor", 320, 192,
                                     SDL_WINDOW_RESIZABLE));
   emu.renderer.reset(SDL_CreateRenderer(emu.window.get(), nullptr));
-
-  std::cout << "=== Nova16 Realtime Input Monitor ===\n";
-  std::cout << "A window has opened. Press keys, move mouse, and view binary "
-               "register values in console!\n";
 
   std::vector<std::string> key_labels = {
       "1", "2", "3",  "4", "5", "6", "7", "8", "9",   "0",   "a",  "b",
