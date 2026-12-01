@@ -220,7 +220,7 @@ int main(int argc, char *argv[]) {
       if (label_to_addr.contains(tokens[1])) {
         // calculate address relative to label
         int target = label_to_addr[tokens[1]];
-        immediate_int = target - (pc + 1); // assuming immediate is relative to PC+1
+        immediate_int = target - pc;
       } else {
         try {
           int target = std::stoi(tokens[1], nullptr, 0);
