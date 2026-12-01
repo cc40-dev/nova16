@@ -101,12 +101,12 @@ void Emu::tick_io() {
   set_key_bit(bit++, SDL_SCANCODE_8);
   set_key_bit(bit++, SDL_SCANCODE_9);
   set_key_bit(bit++, SDL_SCANCODE_0);
-  
+
   // a-z
   for (int s = SDL_SCANCODE_A; s <= SDL_SCANCODE_Z; ++s) {
     set_key_bit(bit++, static_cast<SDL_Scancode>(s));
   }
-  
+
   // symbols
   set_key_bit(bit++, SDL_SCANCODE_MINUS);
   set_key_bit(bit++, SDL_SCANCODE_EQUALS);
@@ -116,7 +116,7 @@ void Emu::tick_io() {
   set_key_bit(bit++, SDL_SCANCODE_COMMA);
   set_key_bit(bit++, SDL_SCANCODE_PERIOD);
   set_key_bit(bit++, SDL_SCANCODE_SLASH);
-  
+
   // newline and space
   set_key_bit(bit++, SDL_SCANCODE_RETURN);
   set_key_bit(bit++, SDL_SCANCODE_SPACE);
@@ -131,7 +131,7 @@ void Emu::tick_io() {
   // Update mouse position (0x0006, 0x0007) and clicks (0x0008)
   float mx = 0.0f, my = 0.0f;
   uint32_t buttons = SDL_GetMouseState(&mx, &my);
-  
+
   int win_w = 320, win_h = 192;
   if (window) {
     SDL_GetWindowSize(window.get(), &win_w, &win_h);
