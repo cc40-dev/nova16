@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.24)
 project(Nova16 C CXX)
 
-set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
@@ -24,7 +24,11 @@ add_executable(emulator
   emulator/init.cpp
   emulator/input.cpp
   emulator/jump_hle.cpp
+  emulator/load_cart.cpp
+  emulator/run_debug.cpp
+  emulator/run_normal.cpp
   emulator/st_ld.cpp
+  emulator/firmware.cpp
 )
 target_include_directories(emulator PRIVATE emulator)
 target_link_libraries(emulator PRIVATE SDL3::SDL3)
