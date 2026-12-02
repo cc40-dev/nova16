@@ -23,7 +23,7 @@ all functions available in the nova16 system firmware library.
     - 2 - address: the memory address containing the destination address.
 
 4. disp_goto_xy
-  description: calculate the display address for coordinates (x, y) while
+  description: calculate the display address for coordinates (y, x) while
     handling display bank switching. assumes y is between 0 and 191, and x is
     between 0 and 319.
   params:
@@ -72,8 +72,8 @@ all functions available in the nova16 system firmware library.
     - 4 - y2_position: ending y coordinate.
     - 5 - x2_position: ending x coordinate.
 
-10. render_tri_hollow
-  description: render a hollow triangle defined by three vertices.
+10. render_tri
+  description: render a triangle defined by three vertices.
   params:
     - 1 - y1_position: vertex 1 y coordinate.
     - 2 - x1_position: vertex 1 x coordinate.
@@ -82,58 +82,37 @@ all functions available in the nova16 system firmware library.
     - 5 - x2_position: vertex 2 x coordinate.
     - 6 - y3_position: vertex 3 y coordinate.
     - 7 - x3_position: vertex 3 x coordinate.
+    - 8 - mode (0, 1, 2 are hollow, full, dithered)
 
-11. render_rect_hollow
-  description: render a hollow rectangle.
+11. render_rect
+  description: render a rectangle.
   params:
     - 1 - y_position: top-left y coordinate.
     - 2 - x_position: top-left x coordinate.
     - 3 - color: rectangle color.
     - 4 - y_size: height of the rectangle.
     - 5 - x_size: width of the rectangle.
+    - 6 - mode (0, 1, 2 are hollow, full, dithered)
 
-12. render_elipse_hollow
-  description: render a hollow ellipse outline.
-  params:
-    - center coordinates, radii/dimensions, and color.
-
-13. render_tri_full
-  description: render a filled triangle.
-  params:
-    - 1 - y1_position: vertex 1 y coordinate.
-    - 2 - x1_position: vertex 1 x coordinate.
-    - 3 - color: fill color.
-    - 4 - y2_position: vertex 2 y coordinate.
-    - 5 - x2_position: vertex 2 x coordinate.
-    - 6 - y3_position: vertex 3 y coordinate.
-    - 7 - x3_position: vertex 3 x coordinate.
-
-14. render_rect_full
-  description: render a filled rectangle.
+12. render_elipse
+  description: render an ellipse.
   params:
     - 1 - y_position: top-left y coordinate.
     - 2 - x_position: top-left x coordinate.
-    - 3 - color: fill color.
-    - 4 - y_size: height.
-    - 5 - x_size: width.
-
-15. render_elipse_full
-  description: render a filled ellipse.
-
-16. render_textured_tri
-  description: render a textured triangle.
-
-17. render_dithered_tri
-  description: render a dithered triangle.
-
-18. render_textured_rect
-  description: render a textured rectangle.
-
-19. render_dithered_rect
-  description: render a dithered rectangle.
+    - 3 - color: rectangle color.
+    - 4 - y_size: height of the rectangle.
+    - 5 - x_size: width of the rectangle.
+    - 6 - mode (0, 1, 2 are hollow, full, dithered)
 
 20. render_sprite
   description: render a sprite graphic to the display buffer.
+  transparency key is 0xF81F (the null-texture pink shade)
+  params:
+    - 1 - y_position
+    - 2 - x_position
+    - 3 - pointer to sprite
+    - 4 - width of sprite
+    - 5 - height of sprite
 
 21. print_char
   description: print a single monospace character.
@@ -152,8 +131,22 @@ all functions available in the nova16 system firmware library.
     - 4 - color: text color.
     - 5 - string_addr: memory address of the string data.
 
-23. print_newlined
-  description: print a string with newline support (monospace).
+23. print_fancy
+  description: print a string with support for newlines, without being monospaced.
+
+24. int_to_str
+  description: turn an int to a str in base 10
+  tip: if you want to draw an arbitrary number randomly just set string addr to the returns area
+  params: 1 - num
+  returns:
+    - 1 - length
+    - 2 and beyond: chars
+
+25. hex_to_str
+  description: turn an int to a str in base 16
+  tip: if you want to draw an arbitrary number randomly just set string addr to the returns area
+  params: 1 - num
+  returns: - 1 to 4: chars
 
 24. point3d_to_point2d
   description: convert a 3d coordinate to a 2d projection coordinate for the
