@@ -10,7 +10,8 @@
 void display_flags(std::string argvzero) {
   std::cerr << "Usage: " << argvzero << " <input_file.rom> -flags\n"
             << "Flags: \n"
-            << "-s\tSave to cartridge on exit\n";
+            << "-r\tRun cartridge\n"
+            << "-d\tRun cartridge debug\n";
 }
 
 

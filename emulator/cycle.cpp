@@ -32,14 +32,15 @@ void Emu::cycle(){
     }
     break;
   case Op::JL:
-    returns.push_back(program_counter - 1);
+    // TODO: the non register JL instruction should be relative, otherwis its mostly useless
+    returns.push_back(program_counter);
     jump(immediate);
     break;
   case Op::RET:
     emu_return();
     break;
   case Op::JLR:
-    returns.push_back(program_counter - 1);
+    returns.push_back(program_counter);
     jump(registers[reg]);
     break;
   case Op::JR:

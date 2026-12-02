@@ -14,9 +14,6 @@ void Emu::cart_bswitch(uint16_t bank_num){
 
 //  TODO: FINISH HLE and other jumpy stuff
 void Emu::jump(uint16_t addr){
-  // temporarily trying no HLE
-  program_counter = addr - 1;
-  return;
   // early exit if its just a regular jump
   if (!(addr >= 0x4800 && addr <= 0x67ff)){
     program_counter = addr;

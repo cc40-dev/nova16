@@ -1,16 +1,8 @@
 #include "emulator.hpp"
 #include <chrono>
+#include <thread>
 #include <print>
 
-// TODO:
-// follow these instructions:
-// cycle should be running as FAST as possible. do not do something that will
-// slow cycling. it should cycle as much as possible. each cycle is about 2
-// nanoseconds, so even "negligible" things are NOT negligible here. it should
-// record how fast it is doing cycles every once in a while, and then loop to do
-// 1/240th of a seconds worth of cycles before audio and io ticks.
-//
-// do NOT sacrifice clock speed.
 void Emu::run_debug() {
   using steady = std::chrono::steady_clock;
   while (clock) {

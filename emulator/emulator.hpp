@@ -6,6 +6,10 @@
 #include <vector>
 #include <string>
 
+constexpr int MEM_SIZE = 65536;
+constexpr int CART_SIZE = 16384;
+constexpr int DISP_SIZE = 320 * 64;
+
 struct SdlWindowDeleter {
   void operator()(SDL_Window *window) const noexcept {
     if (window) {
@@ -23,22 +27,24 @@ struct SdlRendererDeleter {
 };
 
 struct Emu {
-  std::vector<std::array<uint16_t, 16384>> cartridge;
 
   std::array<std::array<uint16_t, 128>, 10> font;
 
-  std::array<uint16_t, 65536> memory;
+  // memory
+  std::array<uint16_t, MEM_SIZE> memory;
   std::array<uint16_t, 8> registers;
+  std::vector<std::array<uint16_t, CART_SIZE>> cartridge;
 
+  // graphics
   std::unique_ptr<SDL_Window, SdlWindowDeleter> window;
   std::unique_ptr<SDL_Renderer, SdlRendererDeleter> renderer;
+  std::array<uint32_t, DISP_SIZE> disp_buffer;
 
   std::vector<uint16_t> returns;
-  uint16_t program_counter =
-      2048; // start at this because program starts at 2048
+  uint16_t program_counter = 0x0800; // cartridge starts at 0x0800
+  bool clock = true;  // decides if the computer is running or not
 
   bool carry = false; // carry flag
-  bool clock = true;  // decides if the computer is running or not
 
   bool init();
   bool load_cart(std::string cart_file_path);
@@ -57,6 +63,7 @@ struct Emu {
 
   void run_normal();
   void run_debug();
+  static uint32_t rgb565_to_u32(uint16_t color);
 };
 
 namespace Op {
@@ -95,5 +102,70 @@ enum : uint16_t {
 }
 
 namespace Reg {
-enum : size_t { A = 0, B = 1, C = 2, D = 3, E = 4, F = 5, G = 6, I = 7 };
+enum : uint16_t { A = 0, B = 1, C = 2, D = 3, E = 4, F = 5, G = 6, I = 7 };
+}
+
+namespace MemPositions{
+enum : uint16_t {
+  KeyboardBits = 0x0000,
+  LastCharPressed = 0x0004,
+  LastCharReleased = 0x0005,
+  MouseX = 0x0006,
+  MouseY = 0x0007,
+  MouseButtons = 0x0008,
+  Time = 0x0009,
+  Rand = 0x000a,
+  CartBswitch = 0x001a,
+  DispBswitch = 0x001b,
+  FontBswitch = 0x001c,
+  SfxTrigger = 0x001d,
+  WaveTableAudio = 0x001e,
+  FmSynthAudio = 0x0032,
+  ReciprocalTable = 0x0080,
+  SqrtTable = 0x0180,
+  SinTable = 0x0280,
+  TanTable = 0x02db,
+  FirmwareJumpTable = 0x02db,
+  Params = 0x0400,
+  Returns = 0x0410,
+  Scratchpad = 0x0420,
+  Cartridge = 0x0800,
+  Firmware = 0x0800,
+};
+}
+
+namespace Firmware {
+  // all of the firmware funcs
+  // there is a lot of funcs here, but these are all in firmware too
+  // it makes it easier to have all these here and then not have to do
+  // anything in jump_hle except for a giant switch statement
+  void bswitch(Emu& emu);
+  void bswitch_to(Emu& emu);
+  void bswitch_dyn(Emu& emu);
+  void disp_goto_xy(Emu& emu);
+  void fill_disp(Emu& emu);
+  void render_pixel(Emu& emu);
+  void render_hori_line(Emu& emu);
+  void render_hori_given_addr(Emu& emu);
+  void render_line(Emu& emu);
+  void render_tri(Emu& emu);
+  void render_rect(Emu& emu);
+  void render_elipse(Emu& emu);
+  void render_sprite(Emu& emu);
+  void print_char(Emu& emu);
+  void print_str(Emu& emu);
+  void print_fancy(Emu& emu);
+  void int_to_str(Emu& emu);
+  void int_to_hex(Emu& emu);
+  void point3d_to_point2d(Emu& emu);
+  void point3d_rot(Emu& emu);
+  void div_mod(Emu& emu);
+  void sin_fancy(Emu& emu);
+  void cos_fancy(Emu& emu);
+  void tan_fancy(Emu& emu);
+  void asin(Emu& emu);
+  void acos(Emu& emu);
+  void atan(Emu& emu);
+  void mem_copy(Emu& emu);
+  void mem_fill(Emu& emu);
 }
