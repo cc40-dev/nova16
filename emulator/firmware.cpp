@@ -66,13 +66,12 @@ inline void disp_setpixel(Emu& emu, uint16_t x, uint16_t y, uint32_t color) {
 inline uint16_t disp_gotopixel(uint16_t x, uint16_t y) { return y * 320 + x; }
 
 void Firmware::disp_goto_xy(Emu& emu) {
-  // seperate logic it works differently
+  // seperate logic from disp_gotopixel it works differently
   emu.registers[Reg::A] = ~((get_param(emu, 1) % 64) * 320 + get_param(emu, 2));
   emu.memory[MemPositions::DispBswitch] = get_param(emu, 1) / 64;
 }
 
 uint32_t Emu::rgb565_to_u32(uint16_t color) {
-  // extract rgb
   uint32_t red = (color >> 11) & 0b11111;
   uint32_t green = (color >> 5) & 0b111111;
   uint32_t blue = color & 0b11111;
@@ -85,7 +84,7 @@ uint32_t Emu::rgb565_to_u32(uint16_t color) {
   // RGBA, make A opaque (0xFF)
   return (red << 24) | (green << 16) | (blue << 8) | 0xFF;
 }
-// end
+// end of helper funcs subsection for graphics
 
 void Firmware::fill_disp(Emu& emu) {
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 1));
@@ -127,6 +126,8 @@ void Firmware::render_hori_given_addr(Emu& emu) {
 }
 
 void Firmware::render_line(Emu& emu) {
+  // renders a line using bresenhams line algorithm
+
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
 
   int x = get_param(emu, 2);
@@ -324,4 +325,57 @@ void Firmware::render_rect(Emu& emu) {
   }
 }
 
-void Firmware::render_elipse(Emu& emu) {}
+void Firmware::render_circle(Emu& emu) {
+  uint16_t center_x = get_param(emu, 2);
+  uint16_t center_y = get_param(emu, 1);
+  uint16_t radius = get_param(emu, 4);
+  if ( // exit if invalid params
+    static_cast<int>(std::min(center_x, center_y)) - radius < 0 || center_x + radius > 319 ||
+    center_y + radius > 191) {
+    return;
+  }
+
+  uint16_t mode = get_param(emu, 5);
+  bool dithered = mode == 2;
+  uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
+
+  // x and y relative to center
+  int x = 0;
+  int y = radius;
+
+  while (y >= x) {
+    if (mode == 0) {
+      // draw across all 8 octants for hollow version
+      disp_setpixel(emu, center_x + x, center_y + y, color);
+      disp_setpixel(emu, center_x - x, center_y + y, color);
+      disp_setpixel(emu, center_x + x, center_y - y, color);
+      disp_setpixel(emu, center_x - x, center_y - y, color);
+      disp_setpixel(emu, center_x + y, center_y + x, color);
+      disp_setpixel(emu, center_x - y, center_y + x, color);
+      disp_setpixel(emu, center_x + y, center_y - x, color);
+      disp_setpixel(emu, center_x - y, center_y - x, color);
+    } else {
+      // for filled and dithered use 4 scanlines
+      for (int i = center_x - x; i <= center_x + x; ++i) {
+        if (!dithered || !((i + center_y + y) & 1)) {
+          disp_setpixel(emu, i, center_y + y, color);
+        }
+        if (!dithered || !((i + center_y - y) & 1)) {
+          disp_setpixel(emu, i, center_y - y, color);
+        }
+      }
+      for (int i = center_x - y; i <= center_x + y; ++i) {
+        if (!dithered || !((i + center_y + x) & 1)) {
+          disp_setpixel(emu, i, center_y + x, color);
+        }
+        if (!dithered || !((i + center_y - x) & 1)) {
+          disp_setpixel(emu, i, center_y - x, color);
+        }
+      }
+    }
+    ++x;
+    if (radius * radius < x * x + y * y) {
+      --y;
+    }
+  }
+}

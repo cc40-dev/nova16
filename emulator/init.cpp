@@ -21,7 +21,5 @@ bool Emu::init() {
     return false;
   }
 
-  // TODO: load ROM from input_path and load BIOS binary into memory
-
   return true;
 }
