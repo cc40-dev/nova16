@@ -1,6 +1,6 @@
 # ToBeNamed
 
-ToBeNamed is a 16 bit fully custom 16 bit computer architecture with its own
+ToBeNamed is a fully custom 16 bit computer architecture with its own
 assembly language.
 
 For proper documentation on the architecture details, go to the docs directory
@@ -9,7 +9,7 @@ This README.md is meant to be an overview of what this repo contains and
 a front page for demos.
 
 ## This repo is WIP
-  
+
 Checklist to release:
 
 - Custom ISA (complete)
@@ -33,16 +33,16 @@ Post release:
 
 ### Registers
 
-| Reg  | Num | Description |
-| -----|-----|-------------|
-| A    | 000 | Accumulator |
-| B    | 001 | General     |
-| C    | 010 | General     |
-| D    | 011 | General     |
-| E    | 100 | General     |
-| F    | 101 | General     |
-| G    | 110 | General     |
-| I    | 111 | Index       |
+| Reg | Num | Description |
+| --- | --- | ----------- |
+| A   | 000 | Accumulator |
+| B   | 001 | General     |
+| C   | 010 | General     |
+| D   | 011 | General     |
+| E   | 100 | General     |
+| F   | 101 | General     |
+| G   | 110 | General     |
+| I   | 111 | Index       |
 
 ### Instruction formats
 
@@ -55,38 +55,38 @@ Each instruction takes in one of 4 formats:
 
 ### Operators
 
-| Operators | Opcode | Description                 | Format |
-|-----------|--------|-----------------------------|--------|
-| NOP       | 00000  | Do nothing                  | oponly |
-| JMP       | 00001  | Jump, relative and signed   | imm    |
-| JZ        | 00010  | JMP only if index is zero   | imm    |
-| JC        | 00011  | JMP only if carry flag true | imm    |
-| JL        | 00100  | Jump and link, non relative | imm    |
-| RET       | 00101  | Return to link              | oponly |
-| JLR       | 00110  | JL but uses address in reg  | unop   |
-| JR        | 00111  | JLR but no link             | unop   |
-| MV        | 01000  | copy data in reg1 to reg2   | binop  |
-| SWP       | 01001  | swap reg1 and reg2 data     | binop  |
-| CMP       | 01010  | if reg1 < reg2, carry       | binop  |
-| ST        | 01011  | store A in immediate address| imm    |
-| LD        | 01100  | load contents of addr to A  | imm    |
-| STR       | 01101  | store reg1 to addr in reg2  | binop  |
-| LDR       | 01110  | load addr in reg2 to reg1   | binop  |
-| CLR       | 01111  | clear chosen register to 0  | unop   |
-| INC       | 10000  | increment index by signed   | imm    |
-| ADD       | 10010  | A = reg1 + reg2             | binop  |
-| SUB       | 10011  | A = reg1 - reg2             | binop  |
-| AND       | 10100  | A = reg1 AND reg2           | binop  |
-| OR        | 10101  | A = reg1 OR reg2            | binop  |
-| XOR       | 10110  | A = reg1 XOR reg2           | binop  |
-| NOT       | 10111  | A = not reg1                | unop   |
-| SHL       | 11000  | shift A left by imm, logical| imm    |
-| SHR       | 11001  | SHL but right side          | imm    |
-| MUL       | 11010  | A = reg1 * reg2             | binop  |
-| ADDI      | 11011  | A += imm (signed)           | imm    |
-| JANZ      | 11100  | JMP if A != 0               | imm    |
-| JAZ       | 11101  | JMP if A == 0               | imm    |
-| HLT       | 11110  | stop clock, stop everything | oponly |
+| Operators | Opcode | Description                  | Format |
+| --------- | ------ | ---------------------------- | ------ |
+| NOP       | 00000  | Do nothing                   | oponly |
+| JMP       | 00001  | Jump, relative and signed    | imm    |
+| JZ        | 00010  | JMP only if index is zero    | imm    |
+| JC        | 00011  | JMP only if carry flag true  | imm    |
+| JL        | 00100  | Jump and link, relative      | imm    |
+| RET       | 00101  | Return to link               | oponly |
+| JLR       | 00110  | JL but uses address in reg   | unop   |
+| JR        | 00111  | JLR but no link              | unop   |
+| MV        | 01000  | copy data in reg1 to reg2    | binop  |
+| SWP       | 01001  | swap reg1 and reg2 data      | binop  |
+| CMP       | 01010  | if reg1 < reg2, carry        | binop  |
+| ST        | 01011  | store A in immediate address | imm    |
+| LD        | 01100  | load contents of addr to A   | imm    |
+| STR       | 01101  | store reg1 to addr in reg2   | binop  |
+| LDR       | 01110  | load addr in reg2 to reg1    | binop  |
+| CLR       | 01111  | clear chosen register to 0   | unop   |
+| INC       | 10000  | increment index by signed    | imm    |
+| ADD       | 10010  | A = reg1 + reg2              | binop  |
+| SUB       | 10011  | A = reg1 - reg2              | binop  |
+| AND       | 10100  | A = reg1 AND reg2            | binop  |
+| OR        | 10101  | A = reg1 OR reg2             | binop  |
+| XOR       | 10110  | A = reg1 XOR reg2            | binop  |
+| NOT       | 10111  | A = not reg1                 | unop   |
+| SHL       | 11000  | shift A left by imm, logical | imm    |
+| SHR       | 11001  | SHL but right side           | imm    |
+| MUL       | 11010  | A = reg1 * reg2              | binop  |
+| ADDI      | 11011  | A += imm (signed)            | imm    |
+| JANZ      | 11100  | JMP if A != 0                | imm    |
+| JAZ       | 11101  | JMP if A == 0                | imm    |
+| HLT       | 11110  | stop clock, stop everything  | oponly |
 
 ## Memory Mappings
 
@@ -95,10 +95,10 @@ Each instruction takes in one of 4 formats:
 #### Input (all external factors, not just user input)
 
 - 0x0000 - 0x0003 : Keyboard input bits (1 bit per key), in order of chars
-(char 1 starting at bit 1)
+  (char 1 starting at bit 1)
 
 - 0x0004 - 0x0005 : Last char pressed and last key released (read char docs for
-format of this)
+  format of this)
 
 - 0x0006 - 0x0007 : Mouse X and Y position
 
@@ -145,7 +145,7 @@ format of this)
 - 0x0411 - 0x0420 : Return values
 
 - 0x0421 - 0x0440 : Scratchpad, can be modified at any time by BIOS functions
-so this is very unpredictable
+  so this is very unpredictable
 
 - 0x0441 - 0x07ff : Free to use memory, use this to store variables
 

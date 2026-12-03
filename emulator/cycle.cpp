@@ -1,16 +1,16 @@
 #include "emulator.hpp"
 
-void Emu::cycle(){
+void Emu::cycle() {
   uint16_t op = memory[program_counter] >> 11;
   // both registers and immediate are calculated always, to avoid branching
   uint16_t reg2 = memory[program_counter] & 0b0000000000000111;
   uint16_t reg1 = (memory[program_counter] >> 3) & 0b0000000000000111;
-  uint16_t &reg = reg2; // if only 1 reg its reg2 this is just easier to think about
+  uint16_t& reg =
+    reg2; // if only 1 reg its reg2 this is just easier to think about
 
-  uint16_t immediate =
-    memory[program_counter] & 0b0000011111111111;
-  // logical shift immediate 5 left to move the sign bit to the top, then arithmetic shift 5 right
-  // this sign extends 11 bit to 16 bit
+  uint16_t immediate = memory[program_counter] & 0b0000011111111111;
+  // logical shift immediate 5 left to move the sign bit to the top, then
+  // arithmetic shift 5 right this sign extends 11 bit to 16 bit
   int16_t signed_immediate = static_cast<int16_t>(immediate << 5) >> 5;
 
   //  TODO: Add HLE for jumps (intercept bios func jumps)
@@ -32,9 +32,8 @@ void Emu::cycle(){
     }
     break;
   case Op::JL:
-    // TODO: the non register JL instruction should be relative, otherwis its mostly useless
     returns.push_back(program_counter);
-    jump(immediate);
+    jump(program_counter + signed_immediate);
     break;
   case Op::RET:
     emu_return();
@@ -76,10 +75,12 @@ void Emu::cycle(){
     registers[Reg::I] += signed_immediate;
     break;
   case Op::ADD:
-    __builtin_add_overflow(registers[reg1], registers[reg2], &registers[Reg::A]);
+    __builtin_add_overflow(
+      registers[reg1], registers[reg2], &registers[Reg::A]);
     break;
   case Op::SUB:
-    __builtin_sub_overflow(registers[reg1], registers[reg2], &registers[Reg::A]);
+    __builtin_sub_overflow(
+      registers[reg1], registers[reg2], &registers[Reg::A]);
     break;
   case Op::AND:
     registers[Reg::A] = registers[reg1] & registers[reg2];
@@ -100,11 +101,13 @@ void Emu::cycle(){
     registers[Reg::A] >>= signed_immediate;
     break;
   case Op::MUL:
-    __builtin_mul_overflow(registers[reg1], registers[reg2], &registers[Reg::A]);
+    __builtin_mul_overflow(
+      registers[reg1], registers[reg2], &registers[Reg::A]);
     break;
   case Op::ADDI:
-      __builtin_add_overflow(registers[Reg::A], signed_immediate, &registers[Reg::A]);
-      break;
+    __builtin_add_overflow(
+      registers[Reg::A], signed_immediate, &registers[Reg::A]);
+    break;
   case Op::JANZ:
     if (registers[Reg::A]) {
       jump(program_counter + signed_immediate);
