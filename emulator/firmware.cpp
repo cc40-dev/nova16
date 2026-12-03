@@ -1,9 +1,18 @@
 #include "emulator.hpp"
+#include <algorithm>
 #include <cstdint>
 #include <cstdlib>
 
-inline uint16_t param(Emu& emu, uint16_t n) {
+inline uint16_t get_param(Emu& emu, uint16_t n) {
   return emu.memory[MemPositions::Params + n];
+}
+
+inline void set_param(Emu& emu, uint16_t n, uint16_t value) {
+  emu.memory[MemPositions::Params + n] = value;
+}
+
+inline uint16_t get_return(Emu& emu, uint16_t n) {
+  return emu.memory[MemPositions::Returns + n];
 }
 
 inline void set_return(Emu& emu, uint16_t n, uint16_t value) {
@@ -24,20 +33,25 @@ inline void set_return(Emu& emu, uint16_t n, uint16_t value) {
 // memory
 // =============================================================================
 
+// you may notice a lot of these firmware hle implementations just fail silently
+// instead of error handling for invalid params, this is because those errors
+// are errors that would be from the program the emulator runs, rather than
+// anyone using the functions outside.
+
 // =============================================================================
 // bswitches
 // =============================================================================
 
-void Firmware::bswitch(Emu& emu) { emu.cart_bswitch(param(emu, 1)); }
+void Firmware::bswitch(Emu& emu) { emu.cart_bswitch(get_param(emu, 1)); }
 
 void Firmware::bswitch_to(Emu& emu) {
-  emu.cart_bswitch(emu.memory[param(emu, 1)]);
-  emu.jump(param(emu, 2));
+  emu.cart_bswitch(emu.memory[get_param(emu, 1)]);
+  emu.jump(get_param(emu, 2));
 }
 
 void Firmware::bswitch_dyn(Emu& emu) {
-  emu.cart_bswitch(emu.memory[param(emu, 1)]);
-  emu.jump(emu.memory[param(emu, 2)]);
+  emu.cart_bswitch(emu.memory[get_param(emu, 1)]);
+  emu.jump(emu.memory[get_param(emu, 2)]);
 }
 
 // =============================================================================
@@ -53,8 +67,8 @@ inline uint16_t disp_gotopixel(uint16_t x, uint16_t y) { return y * 320 + x; }
 
 void Firmware::disp_goto_xy(Emu& emu) {
   // seperate logic it works differently
-  emu.registers[Reg::A] = ~((param(emu, 1) % 64) * 320 + param(emu, 2));
-  emu.memory[MemPositions::DispBswitch] = param(emu, 1) / 64;
+  emu.registers[Reg::A] = ~((get_param(emu, 1) % 64) * 320 + get_param(emu, 2));
+  emu.memory[MemPositions::DispBswitch] = get_param(emu, 1) / 64;
 }
 
 uint32_t Emu::rgb565_to_u32(uint16_t color) {
@@ -74,7 +88,7 @@ uint32_t Emu::rgb565_to_u32(uint16_t color) {
 // end
 
 void Firmware::fill_disp(Emu& emu) {
-  uint32_t color = Emu::rgb565_to_u32(param(emu, 1));
+  uint32_t color = Emu::rgb565_to_u32(get_param(emu, 1));
   // compiler optimizes this
   for (uint32_t& pixel : emu.disp_buffer) {
     pixel = color;
@@ -82,17 +96,17 @@ void Firmware::fill_disp(Emu& emu) {
 }
 
 void Firmware::render_pixel(Emu& emu) {
-  uint32_t color = Emu::rgb565_to_u32(param(emu, 3));
-  disp_setpixel(emu, param(emu, 1), param(emu, 2), color);
+  uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
+  disp_setpixel(emu, get_param(emu, 1), get_param(emu, 2), color);
 }
 
 void Firmware::render_hori_line(Emu& emu) {
-  uint32_t color = Emu::rgb565_to_u32(param(emu, 3));
+  uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
   // we dont want the emulator to crash if the program being emulated itself has
   // a bug, thus just clamp it
-  uint16_t start = disp_gotopixel(param(emu, 1), param(emu, 2));
+  uint16_t start = disp_gotopixel(get_param(emu, 1), get_param(emu, 2));
   uint16_t end = std::min(
-    start + param(emu, 4),
+    start + get_param(emu, 4),
     emu.memory[MemPositions::DispBswitch] * (64 * 320) - 1);
   for (uint16_t i = start; i < end; ++i) {
     emu.disp_buffer[i] = color;
@@ -100,12 +114,12 @@ void Firmware::render_hori_line(Emu& emu) {
 }
 
 void Firmware::render_hori_given_addr(Emu& emu) {
-  uint32_t color = Emu::rgb565_to_u32(param(emu, 2));
+  uint32_t color = Emu::rgb565_to_u32(get_param(emu, 2));
   uint16_t start = std::min(
-    ~param(emu, 1) + (emu.memory[MemPositions::DispBswitch] * (64 * 320)),
+    ~get_param(emu, 1) + (emu.memory[MemPositions::DispBswitch] * (64 * 320)),
     DISP_SIZE);
   uint16_t end = std::min(
-    start + param(emu, 4),
+    start + get_param(emu, 4),
     emu.memory[MemPositions::DispBswitch] * (64 * 320) - 1);
   for (uint16_t i = start; i < end; ++i) {
     emu.disp_buffer[i] = color;
@@ -113,12 +127,12 @@ void Firmware::render_hori_given_addr(Emu& emu) {
 }
 
 void Firmware::render_line(Emu& emu) {
-  uint32_t color = Emu::rgb565_to_u32(param(emu, 3));
+  uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
 
-  int x = param(emu, 2);
-  int y = param(emu, 1);
-  const int end_x = param(emu, 5);
-  const int end_y = param(emu, 4);
+  int x = get_param(emu, 2);
+  int y = get_param(emu, 1);
+  const int end_x = get_param(emu, 5);
+  const int end_y = get_param(emu, 4);
 
   // bresenham needs the distance and stepping direction for each axis
   const int dx = std::abs(end_x - x);
@@ -145,3 +159,169 @@ void Firmware::render_line(Emu& emu) {
     }
   }
 }
+
+void Firmware::render_tri(Emu& emu) {
+  uint16_t mode = get_param(emu, 8);
+  bool dithered;
+  switch (mode) {
+  case 0: {
+    // hollow
+
+    // first render the tri
+    render_line(emu); // point 1 to 2
+    // hold x2 and y2 here
+    uint16_t x2 = get_param(emu, 5);
+    uint16_t y2 = get_param(emu, 4);
+    // move x3 and y3 where x2 and y2 were
+    set_param(emu, 5, get_param(emu, 7));
+    set_param(emu, 4, get_param(emu, 6));
+    render_line(emu); // point 1 to 3
+    uint16_t x1 = get_param(emu, 2);
+    uint16_t y1 = get_param(emu, 1);
+    // move x2 and y2 to x1 and y1
+    set_param(emu, 2, x2);
+    set_param(emu, 1, y2);
+    render_line(emu); // point 2 to 3
+
+    // then restore the params
+    // first point 3
+    set_param(emu, 7, get_param(emu, 5));
+    set_param(emu, 6, get_param(emu, 4));
+    // point 1 and point 2
+    set_param(emu, 2, x1);
+    set_param(emu, 1, y1);
+    set_param(emu, 5, x2);
+    set_param(emu, 4, y2);
+    return;
+  }
+  case 1:
+    // full
+    dithered = false;
+    break;
+  case 2:
+    // dither
+    dithered = true;
+    break;
+  default:
+    // return if invalid mode
+    return;
+  }
+  // dither is either true or false now,
+  // draw with scanlines: the middle vertex splits the tri into a top half and
+  // a bottom half, and each scanline is filled between the long edge and the
+  // edge of whichever half we are currently in.
+
+  const uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
+
+  struct Point {
+    int x;
+    int y;
+  };
+  Point p1{get_param(emu, 2), get_param(emu, 1)};
+  Point p2{get_param(emu, 5), get_param(emu, 4)};
+  Point p3{get_param(emu, 7), get_param(emu, 6)};
+
+  // sort the vertices by y so p1 is the top and p3 is the bottom
+  if (p1.y > p2.y)
+    std::swap(p1, p2);
+  if (p2.y > p3.y)
+    std::swap(p2, p3);
+  if (p1.y > p2.y)
+    std::swap(p1, p2);
+
+  // early exit if the triangle would exit the screen
+  if (p1.y < 0 || p3.y > 191) {
+    return;
+  }
+  if (std::min({p1.x, p2.x, p3.x}) < 0 || std::max({p1.x, p2.x, p3.x}) > 319) {
+    return;
+  }
+
+  // this just finds out where x would be on a mathematical function defining
+  // line point a to b, at a y value
+  auto edge_x = [](int ax, int ay, int bx, int by, int y) {
+    const int dy = by - ay;
+    if (dy == 0)
+      return ax;
+    return ax + (bx - ax) * (y - ay) / dy;
+  };
+
+  for (int y = p1.y; y <= p2.y; ++y) {
+
+    // xa runs along the always known long (tall) edge
+    const int xa = edge_x(p1.x, p1.y, p3.x, p3.y, y);
+    // xb runs along the 2 edges that have p2 in between them
+    const int xb = (y < p2.y) ? edge_x(p1.x, p1.y, p2.x, p2.y, y)
+                              : edge_x(p2.x, p2.y, p3.x, p3.y, y);
+
+    const int start = std::min(xa, xb);
+    const int end = std::max(xa, xb);
+
+    for (int x = start; x <= end; ++x) {
+      if (dithered && ((x + y) & 1)) {
+        continue;
+      }
+      disp_setpixel(emu, x, y, color);
+    }
+  }
+}
+
+void Firmware::render_rect(Emu& emu) {
+  uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
+
+  uint16_t x1 = get_param(emu, 2);
+  uint16_t y1 = get_param(emu, 1);
+  uint16_t x2 = x1 + get_param(emu, 5);
+  uint16_t y2 = y1 + get_param(emu, 4);
+
+  // early exit if out of range
+  if (std::min({x1, y1, x2, y2}) < 0) {
+    return;
+  }
+  if (std::max({x1, x2}) > 319 || std::max({y1, y2}) > 191) {
+    return;
+  }
+
+  // reorder if necessary
+  if (x1 > x2) {
+    std::swap(x1, x2);
+  }
+  if (y1 > y2) {
+    std::swap(x1, x2);
+  }
+
+  uint16_t mode = get_param(emu, 6);
+
+  bool dithered;
+
+  switch (mode) {
+  case 0: {
+    for (int x = x1; x <= x2; ++x) {
+      disp_setpixel(emu, x, y1, color);
+      disp_setpixel(emu, x, y2, color);
+    }
+    for (int y = y1; y <= y2; ++y) {
+      disp_setpixel(emu, x1, y, color);
+      disp_setpixel(emu, x2, y, color);
+    }
+    return;
+  }
+  case 1:
+    dithered = false;
+    break;
+  case 2:
+    dithered = true;
+    break;
+  }
+
+  for (uint16_t y = y1; y <= y2; ++y) {
+    for (uint16_t x = x1; x <= x2; ++x) {
+      if (dithered && ((x + y) & 1)) {
+        continue;
+      }
+      emu.disp_buffer[320 * y + x] = color;
+    }
+  }
+}
+
+void Firmware::render_elipse(Emu& emu) {}
