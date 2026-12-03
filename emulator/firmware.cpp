@@ -379,3 +379,30 @@ void Firmware::render_circle(Emu& emu) {
     }
   }
 }
+
+void Firmware::render_sprite(Emu& emu) {
+  int start_x = get_param(emu, 2);
+  int start_y = get_param(emu, 1);
+  int pointer = get_param(emu, 3);
+  int width = get_param(emu, 4);
+  int height = get_param(emu, 5);
+
+  // early exit if out of bounds of display
+  if (start_x + width > 320 || start_y + height > 192) {
+    return;
+  }
+
+  // sadly cannot use mem_cpy for this because transparency key and
+  // rgb565_to_u32 for each pixel
+
+  for (int y = start_y; y < start_y + height; ++y) {
+    for (int x = start_x; x < start_x + width; ++x) {
+      if (
+        emu.memory[pointer + width * (y - start_y) + (x - start_x)] != 0xF81F) {
+        uint32_t color = Emu::rgb565_to_u32(
+          emu.memory[pointer + width * (y - start_y) + (x - start_x)]);
+        disp_setpixel(emu, x, y, color);
+      }
+    }
+  }
+}
