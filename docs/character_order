@@ -1,4 +1,4 @@
-bank 1: 42 characters (also the order of characters talked about)
+bank 1: 47 characters (also the order of characters talked about)
 
 \0  1   2   3   4   5   6   7   8
 
@@ -16,7 +16,7 @@ note that \n could also just be enter key
 
 shift sets anything from bank 1 to bank 2, if it exists in bank 2.
 
-bank 2: 39 characters
+bank 2: 44 characters
 
     !   @   #   $   %   ^   &   *
 
@@ -26,7 +26,7 @@ H   I   J   K   L   M   N   O   P
 
 Q   R   S   T   U   V   W   X   Y
 
-Z   _   +   |   :   '   <   >   ?
+Z   _   +   |   :   "   <   >   ?
 
 everything from bank 3 onwards is not for actual text characters, but rather for
 special characters, like "nerd font".

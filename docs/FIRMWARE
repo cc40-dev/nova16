@@ -118,25 +118,29 @@ all functions available in the nova16 system firmware library.
   params:
     - 1 - y_position: y coordinate.
     - 2 - x_position: x coordinate.
-    - 3 - character: character glyph / code.
-    - 4 - color: text color.
+    - 3 - color: text color.
+    - 4 - character.
+
 
 15. print_str
-  description: print a string (monospace with no automatic newlines).
+  description: print a string, no newlines
   params:
     - 1 - y_position: y coordinate.
     - 2 - x_position: x coordinate.
-    - 3 - string_length: length of the string.
-    - 4 - color: text color.
+    - 3 - color: text color.
+    - 4 - string_length: length of the string.
     - 5 - string_addr: memory address of the string data.
 
 16. print_fancy
-  description: print a string with support for newlines, without being monospaced.
+  description: print a string with support for newlines
 
 17. int_to_str
   description: turn an int to a str in base 10
   tip: if you want to print an arbitrary number randomly just set string addr to the returns area
-  params: 1 - num
+  params:
+    - 1 - num
+    - 2 - signed (bool)
+
   returns:
     - 1 - length
     - 2 and beyond: chars
@@ -149,20 +153,20 @@ all functions available in the nova16 system firmware library.
 
 19. point3d_to_point2d
   description: convert a 3d coordinate to a 2d projection coordinate for the
-    display.
+  display (3d coordinates use 8.8 fixed points).
   params:
-    - 1 - x: 3d x coordinate.
-    - 2 - y: 3d y coordinate.
+    - 1 - y: 3d y coordinate.
+    - 2 - x: 3d x coordinate.
     - 3 - z: 3d z coordinate.
   returns:
     - 1 - y: projected 2d y coordinate.
     - 2 - x: projected 2d x coordinate.
 
 20. point3d_rot
-  description: rotate a 3d coordinate.
+  description: rotate a 3d coordinate (3d coordinates use 8.8 fixed points).
   params:
-    - 1 - x: 3d x coordinate.
-    - 2 - y: 3d y coordinate.
+    - 1 - y: 3d y coordinate.
+    - 2 - x: 3d x coordinate.
     - 3 - z: 3d z coordinate.
     - 4 - yaw: rotation around y axis.
     - 5 - pitch: rotation around x axis.
