@@ -8,7 +8,7 @@
 
 constexpr int MEM_SIZE = 65536;
 constexpr int CART_SIZE = 16384;
-constexpr int DISP_SIZE = 320 * 64;
+constexpr int DISP_SIZE = 320 * 192;
 
 struct SdlWindowDeleter {
   void operator()(SDL_Window* window) const noexcept {
@@ -34,11 +34,14 @@ struct Emu {
   std::array<uint16_t, MEM_SIZE> memory;
   std::array<uint16_t, 8> registers;
   std::vector<std::array<uint16_t, CART_SIZE>> cartridge;
+  bool sfx_written; // used to check if a value was stored to the sfx area for
+                    // audio recently
 
   // graphics
   std::unique_ptr<SDL_Window, SdlWindowDeleter> window;
   std::unique_ptr<SDL_Renderer, SdlRendererDeleter> renderer;
   std::array<uint32_t, DISP_SIZE> disp_buffer;
+  static uint32_t rgb565_to_u32(uint16_t color);
 
   std::vector<uint16_t> returns;
   uint16_t program_counter = 0x0800; // cartridge starts at 0x0800
@@ -53,6 +56,7 @@ struct Emu {
   void store(uint16_t reg, uint16_t addr);
 
   void cart_bswitch(uint16_t banknum);
+  void font_bswitch(uint16_t banknum);
 
   void jump(uint16_t addr);
   void emu_return();
@@ -63,7 +67,6 @@ struct Emu {
 
   void run_normal();
   void run_debug();
-  static uint32_t rgb565_to_u32(uint16_t color);
 };
 
 namespace Op {
@@ -99,7 +102,7 @@ enum : uint16_t {
   JAZ = 0b11101,
   HLT = 0b11110,
 };
-}
+} // namespace Op
 
 namespace Reg {
 enum : uint16_t { A = 0, B = 1, C = 2, D = 3, E = 4, F = 5, G = 6, I = 7 };
@@ -126,19 +129,16 @@ enum : uint16_t {
   SinTable = 0x0280,
   TanTable = 0x02db,
   FirmwareJumpTable = 0x02db,
+  FontTable = 0x381,
   Params = 0x0400,
   Returns = 0x0410,
   Scratchpad = 0x0420,
   Cartridge = 0x0800,
   Firmware = 0x0800,
 };
-}
+} // namespace MemPositions
 
 namespace Firmware {
-// all of the firmware funcs
-// there is a lot of funcs here, but these are all in firmware too
-// it makes it easier to have all these here and then not have to do
-// anything in jump_hle except for a giant switch statement
 void bswitch(Emu& emu);
 void bswitch_to(Emu& emu);
 void bswitch_dyn(Emu& emu);
@@ -156,7 +156,7 @@ void print_char(Emu& emu);
 void print_str(Emu& emu);
 void print_fancy(Emu& emu);
 void int_to_str(Emu& emu);
-void int_to_hex(Emu& emu);
+void hex_to_str(Emu& emu);
 void point3d_to_point2d(Emu& emu);
 void point3d_rot(Emu& emu);
 void div_mod(Emu& emu);

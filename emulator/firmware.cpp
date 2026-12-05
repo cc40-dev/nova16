@@ -28,8 +28,8 @@ inline void set_return(Emu& emu, uint16_t n, uint16_t value) {
 // bswitches
 // graphics
 // strings/printing
-// 3d
 // math
+// 3d
 // memory
 // =============================================================================
 
@@ -42,15 +42,33 @@ inline void set_return(Emu& emu, uint16_t n, uint16_t value) {
 // bswitches
 // =============================================================================
 
-void Firmware::bswitch(Emu& emu) { emu.cart_bswitch(get_param(emu, 1)); }
+inline bool valid_bank(Emu& emu, uint16_t bank) {
+  return bank < emu.cartridge.size();
+}
+
+void Firmware::bswitch(Emu& emu) {
+  const uint16_t bank = get_param(emu, 1);
+  if (valid_bank(emu, bank)) {
+    emu.cart_bswitch(bank);
+  }
+  emu.memory[MemPositions::CartBswitch] = bank;
+}
 
 void Firmware::bswitch_to(Emu& emu) {
-  emu.cart_bswitch(emu.memory[get_param(emu, 1)]);
+  const uint16_t bank = get_param(emu, 1);
+  if (valid_bank(emu, bank)) {
+    emu.cart_bswitch(bank);
+  }
+  emu.memory[MemPositions::CartBswitch] = bank;
   emu.jump(get_param(emu, 2));
 }
 
 void Firmware::bswitch_dyn(Emu& emu) {
-  emu.cart_bswitch(emu.memory[get_param(emu, 1)]);
+  const uint16_t bank = get_param(emu, 1);
+  if (valid_bank(emu, bank)) {
+    emu.cart_bswitch(bank);
+  }
+  emu.memory[MemPositions::CartBswitch] = bank;
   emu.jump(emu.memory[get_param(emu, 2)]);
 }
 
@@ -58,18 +76,23 @@ void Firmware::bswitch_dyn(Emu& emu) {
 // graphics
 // =============================================================================
 
+// shape renders are clipped by disp_setpixel (or by clamping their spans), so
+// shapes that are partly off screen simply draw the visible part.
+
 // start of helper functions for graphics, look for comment "end" below
-inline void disp_setpixel(Emu& emu, uint16_t x, uint16_t y, uint32_t color) {
+
+inline bool in_display(int x, int y) {
+  return x >= 0 && x < 320 && y >= 0 && y < 192;
+}
+
+inline void disp_setpixel(Emu& emu, int x, int y, uint32_t color) {
+  if (!in_display(x, y)) {
+    return;
+  }
   emu.disp_buffer[y * 320 + x] = color;
 }
 
 inline uint16_t disp_gotopixel(uint16_t x, uint16_t y) { return y * 320 + x; }
-
-void Firmware::disp_goto_xy(Emu& emu) {
-  // seperate logic from disp_gotopixel it works differently
-  emu.registers[Reg::A] = ~((get_param(emu, 1) % 64) * 320 + get_param(emu, 2));
-  emu.memory[MemPositions::DispBswitch] = get_param(emu, 1) / 64;
-}
 
 uint32_t Emu::rgb565_to_u32(uint16_t color) {
   uint32_t red = (color >> 11) & 0b11111;
@@ -86,6 +109,12 @@ uint32_t Emu::rgb565_to_u32(uint16_t color) {
 }
 // end of helper funcs subsection for graphics
 
+void Firmware::disp_goto_xy(Emu& emu) {
+  // seperate logic from disp_gotopixel it works differently
+  emu.registers[Reg::A] = ~((get_param(emu, 1) % 64) * 320 + get_param(emu, 2));
+  emu.memory[MemPositions::DispBswitch] = get_param(emu, 1) / 64;
+}
+
 void Firmware::fill_disp(Emu& emu) {
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 1));
   // compiler optimizes this
@@ -96,31 +125,36 @@ void Firmware::fill_disp(Emu& emu) {
 
 void Firmware::render_pixel(Emu& emu) {
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
-  disp_setpixel(emu, get_param(emu, 1), get_param(emu, 2), color);
+  disp_setpixel(emu, get_param(emu, 2), get_param(emu, 1), color);
 }
 
 void Firmware::render_hori_line(Emu& emu) {
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
-  // we dont want the emulator to crash if the program being emulated itself has
-  // a bug, thus just clamp it
-  uint16_t start = disp_gotopixel(get_param(emu, 1), get_param(emu, 2));
-  uint16_t end = std::min(
-    start + get_param(emu, 4),
-    emu.memory[MemPositions::DispBswitch] * (64 * 320) - 1);
-  for (uint16_t i = start; i < end; ++i) {
+  // disp_buffer is the whole framebuffer, so the address is just y * 320 + x.
+  // lines are allowed to wrap onto the next row.
+  int start = get_param(emu, 1) * 320 + get_param(emu, 2);
+
+  // the display is 3 banks of 320 * 64 pixels, and a line must not spill over
+  // into the next bank. find the bank start that this line begins in.
+  constexpr int BANK_PIXELS = 320 * 64;
+  const int bank_end = (start / BANK_PIXELS + 1) * BANK_PIXELS;
+
+  int end = std::min({start + get_param(emu, 4), bank_end, DISP_SIZE});
+  start = std::max(start, 0);
+  for (int i = start; i < end; ++i) {
     emu.disp_buffer[i] = color;
   }
 }
 
 void Firmware::render_hori_given_addr(Emu& emu) {
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 2));
-  uint16_t start = std::min(
-    ~get_param(emu, 1) + (emu.memory[MemPositions::DispBswitch] * (64 * 320)),
-    DISP_SIZE);
-  uint16_t end = std::min(
-    start + get_param(emu, 4),
-    emu.memory[MemPositions::DispBswitch] * (64 * 320) - 1);
-  for (uint16_t i = start; i < end; ++i) {
+  // disp_goto_xy stores the negated in-bank address, so negate it back and
+  // add the selected bank to get the framebuffer address.
+  const uint16_t addr = static_cast<uint16_t>(~get_param(emu, 1));
+  int start = addr + emu.memory[MemPositions::DispBswitch] * (64 * 320);
+  int end = std::min(start + static_cast<int>(get_param(emu, 3)), DISP_SIZE);
+  start = std::max(start, 0);
+  for (int i = start; i < end; ++i) {
     emu.disp_buffer[i] = color;
   }
 }
@@ -230,14 +264,6 @@ void Firmware::render_tri(Emu& emu) {
   if (p1.y > p2.y)
     std::swap(p1, p2);
 
-  // early exit if the triangle would exit the screen
-  if (p1.y < 0 || p3.y > 191) {
-    return;
-  }
-  if (std::min({p1.x, p2.x, p3.x}) < 0 || std::max({p1.x, p2.x, p3.x}) > 319) {
-    return;
-  }
-
   // this just finds out where x would be on a mathematical function defining
   // line point a to b, at a y value
   auto edge_x = [](int ax, int ay, int bx, int by, int y) {
@@ -247,7 +273,16 @@ void Firmware::render_tri(Emu& emu) {
     return ax + (bx - ax) * (y - ay) / dy;
   };
 
-  for (int y = p1.y; y <= p2.y; ++y) {
+  // clip only the scanline range; the x span is clipped per row below. this
+  // keeps triangles that are partly off screen visible.
+  const int top = std::max(p1.y, 0);
+  const int bottom = std::min(p3.y, 191);
+  if (top > bottom) { // offscreen tri
+    return;
+  }
+
+  // walk all the way to p3, covering both the top and bottom halves
+  for (int y = top; y <= bottom; ++y) {
 
     // xa runs along the always known long (tall) edge
     const int xa = edge_x(p1.x, p1.y, p3.x, p3.y, y);
@@ -255,8 +290,8 @@ void Firmware::render_tri(Emu& emu) {
     const int xb = (y < p2.y) ? edge_x(p1.x, p1.y, p2.x, p2.y, y)
                               : edge_x(p2.x, p2.y, p3.x, p3.y, y);
 
-    const int start = std::min(xa, xb);
-    const int end = std::max(xa, xb);
+    const int start = std::max(std::min(xa, xb), 0);
+    const int end = std::min(std::max(xa, xb), 319);
 
     for (int x = start; x <= end; ++x) {
       if (dithered && ((x + y) & 1)) {
@@ -270,26 +305,23 @@ void Firmware::render_tri(Emu& emu) {
 void Firmware::render_rect(Emu& emu) {
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
 
-  uint16_t x1 = get_param(emu, 2);
-  uint16_t y1 = get_param(emu, 1);
-  uint16_t x2 = x1 + get_param(emu, 5);
-  uint16_t y2 = y1 + get_param(emu, 4);
-
-  // early exit if out of range
-  if (std::min({x1, y1, x2, y2}) < 0) {
-    return;
-  }
-  if (std::max({x1, x2}) > 319 || std::max({y1, y2}) > 191) {
-    return;
-  }
+  int x1 = get_param(emu, 2);
+  int y1 = get_param(emu, 1);
+  int x2 = x1 + get_param(emu, 5);
+  int y2 = y1 + get_param(emu, 4);
 
   // reorder if necessary
   if (x1 > x2) {
     std::swap(x1, x2);
   }
   if (y1 > y2) {
-    std::swap(x1, x2);
+    std::swap(y1, y2);
   }
+
+  const int xlo = std::max(x1, 0);
+  const int xhi = std::min(x2, 319);
+  const int ylo = std::max(y1, 0);
+  const int yhi = std::min(y2, 191);
 
   uint16_t mode = get_param(emu, 6);
 
@@ -297,11 +329,11 @@ void Firmware::render_rect(Emu& emu) {
 
   switch (mode) {
   case 0: {
-    for (int x = x1; x <= x2; ++x) {
+    for (int x = xlo; x <= xhi; ++x) {
       disp_setpixel(emu, x, y1, color);
       disp_setpixel(emu, x, y2, color);
     }
-    for (int y = y1; y <= y2; ++y) {
+    for (int y = ylo; y <= yhi; ++y) {
       disp_setpixel(emu, x1, y, color);
       disp_setpixel(emu, x2, y, color);
     }
@@ -313,31 +345,31 @@ void Firmware::render_rect(Emu& emu) {
   case 2:
     dithered = true;
     break;
+  default:
+    // return if invalid mode
+    return;
   }
 
-  for (uint16_t y = y1; y <= y2; ++y) {
-    for (uint16_t x = x1; x <= x2; ++x) {
+  for (int y = ylo; y <= yhi; ++y) {
+    for (int x = xlo; x <= xhi; ++x) {
       if (dithered && ((x + y) & 1)) {
         continue;
       }
-      emu.disp_buffer[320 * y + x] = color;
+      disp_setpixel(emu, x, y, color);
     }
   }
 }
 
 void Firmware::render_circle(Emu& emu) {
-  uint16_t center_x = get_param(emu, 2);
-  uint16_t center_y = get_param(emu, 1);
-  uint16_t radius = get_param(emu, 4);
-  if ( // exit if invalid params
-    static_cast<int>(std::min(center_x, center_y)) - radius < 0 || center_x + radius > 319 ||
-    center_y + radius > 191) {
-    return;
-  }
+  const int center_x = get_param(emu, 2);
+  const int center_y = get_param(emu, 1);
+  const int radius = get_param(emu, 4);
 
   uint16_t mode = get_param(emu, 5);
   bool dithered = mode == 2;
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
+
+  const int64_t radius_sq = static_cast<int64_t>(radius) * radius;
 
   // x and y relative to center
   int x = 0;
@@ -355,8 +387,10 @@ void Firmware::render_circle(Emu& emu) {
       disp_setpixel(emu, center_x + y, center_y - x, color);
       disp_setpixel(emu, center_x - y, center_y - x, color);
     } else {
-      // for filled and dithered use 4 scanlines
-      for (int i = center_x - x; i <= center_x + x; ++i) {
+      // for filled and dithered use 4 scanlines, clipped to the display
+      const int span_x0 = std::max(center_x - x, 0);
+      const int span_x1 = std::min(center_x + x, 319);
+      for (int i = span_x0; i <= span_x1; ++i) {
         if (!dithered || !((i + center_y + y) & 1)) {
           disp_setpixel(emu, i, center_y + y, color);
         }
@@ -364,7 +398,9 @@ void Firmware::render_circle(Emu& emu) {
           disp_setpixel(emu, i, center_y - y, color);
         }
       }
-      for (int i = center_x - y; i <= center_x + y; ++i) {
+      const int span_y0 = std::max(center_x - y, 0);
+      const int span_y1 = std::min(center_x + y, 319);
+      for (int i = span_y0; i <= span_y1; ++i) {
         if (!dithered || !((i + center_y + x) & 1)) {
           disp_setpixel(emu, i, center_y + x, color);
         }
@@ -374,35 +410,291 @@ void Firmware::render_circle(Emu& emu) {
       }
     }
     ++x;
-    if (radius * radius < x * x + y * y) {
+    if (radius_sq < static_cast<int64_t>(x) * x + static_cast<int64_t>(y) * y) {
       --y;
     }
   }
 }
 
 void Firmware::render_sprite(Emu& emu) {
-  int start_x = get_param(emu, 2);
-  int start_y = get_param(emu, 1);
-  int pointer = get_param(emu, 3);
-  int width = get_param(emu, 4);
-  int height = get_param(emu, 5);
+  const int start_x = get_param(emu, 2);
+  const int start_y = get_param(emu, 1);
+  const int pointer = get_param(emu, 3);
+  const int width = get_param(emu, 4);
+  const int height = get_param(emu, 5);
 
-  // early exit if out of bounds of display
-  if (start_x + width > 320 || start_y + height > 192) {
-    return;
-  }
+  // clip the destination to the display instead of rejecting the sprite
+  const int xlo = std::max(start_x, 0);
+  const int xhi = std::min(start_x + width, 320);
+  const int ylo = std::max(start_y, 0);
+  const int yhi = std::min(start_y + height, 192);
 
   // sadly cannot use mem_cpy for this because transparency key and
   // rgb565_to_u32 for each pixel
 
-  for (int y = start_y; y < start_y + height; ++y) {
-    for (int x = start_x; x < start_x + width; ++x) {
-      if (
-        emu.memory[pointer + width * (y - start_y) + (x - start_x)] != 0xF81F) {
-        uint32_t color = Emu::rgb565_to_u32(
-          emu.memory[pointer + width * (y - start_y) + (x - start_x)]);
+  for (int y = ylo; y < yhi; ++y) {
+    for (int x = xlo; x < xhi; ++x) {
+      // width * (y - start_y) can never be more than 65535 * 191 here
+      // because the rows are clipped, so int is safe for the source index.
+      const int src = pointer + width * (y - start_y) + (x - start_x);
+      // ignore pixels whose source data is outside memory
+      if (src < 0 || src >= MEM_SIZE) {
+        continue;
+      }
+      if (emu.memory[src] != 0xF81F) {
+        uint32_t color = Emu::rgb565_to_u32(emu.memory[src]);
         disp_setpixel(emu, x, y, color);
       }
     }
   }
 }
+
+// =============================================================================
+// printing/strings
+// =============================================================================
+
+uint16_t ascii_to_novachar(char c) {
+  // nova16 characters live in two 64-slot banks (see docs/character_order).
+  // bank 1 is codes 0x00-0x3f and bank 2 is codes 0x40-0x7f.
+  constexpr uint16_t BANK2 = 64;
+  const uint8_t ch = static_cast<uint8_t>(c);
+
+  if (ch >= '1' && ch <= '9') {
+    return ch - '0'; // '1' -> 1 ... '9' -> 9
+  }
+  if (ch == '0') {
+    return 10; // 0 comes after 9 in bank 1
+  }
+  if (ch >= 'a' && ch <= 'z') {
+    return 11 + (ch - 'a'); // a -> 11 ... z -> 36
+  }
+  if (ch >= 'A' && ch <= 'Z') {
+    // uppercase is in bank 2, in the same slot as the lowercase letters
+    return BANK2 + 11 + (ch - 'A'); // A -> 75 ... Z -> 100
+  }
+
+  switch (ch) {
+  // bank 1 punctuation and controls
+  case '-':
+    return 37;
+  case '=':
+    return 38;
+  case '\\':
+    return 39;
+  case ';':
+    return 40;
+  case '\'':
+    return 41;
+  case ',':
+    return 42;
+  case '.':
+    return 43;
+  case '/':
+    return 44;
+  case '\n':
+    return 45;
+  case ' ':
+    return 46;
+
+  // bank 2 punctuation, in the order from docs/character_order
+  case '!':
+    return BANK2 + 1;
+  case '@':
+    return BANK2 + 2;
+  case '#':
+    return BANK2 + 3;
+  case '$':
+    return BANK2 + 4;
+  case '%':
+    return BANK2 + 5;
+  case '^':
+    return BANK2 + 6;
+  case '&':
+    return BANK2 + 7;
+  case '*':
+    return BANK2 + 8;
+  case '(':
+    return BANK2 + 9;
+  case ')':
+    return BANK2 + 10;
+  case '_':
+    return BANK2 + 37;
+  case '+':
+    return BANK2 + 38;
+  case '|':
+    return BANK2 + 39;
+  case ':':
+    return BANK2 + 40;
+  case '"':
+    return BANK2 + 41;
+  case '<':
+    return BANK2 + 42;
+  case '>':
+    return BANK2 + 43;
+  case '?':
+    return BANK2 + 44;
+  default:
+    return 0; // not representable; bank 1 slot 0 is the null char
+  }
+}
+
+void Firmware::print_char(Emu& emu) {
+  int x_pos = get_param(emu, 2);
+  int y_pos = get_param(emu, 1);
+  uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
+
+  bool has_tail; // 2px lower if tail
+
+  // 6 rows 5 cols, in order of bits (rows first, least to greatest)
+  uint32_t bitmap;
+
+  { // extract data from and bank according to param 4 (character)
+
+    const uint16_t char_code = get_param(emu, 4);
+    // the upper bits select the font bank, the lower 6 bits are the slot
+    emu.store(char_code >> 6, MemPositions::FontBswitch);
+    const uint16_t font_addr = MemPositions::FontTable + (char_code & 0b111111);
+
+    const uint16_t word1 = emu.memory[font_addr];
+    const uint16_t word2 = emu.memory[font_addr + 1];
+
+    // has_tail is a flag stored in the most significant bit of word 1
+    has_tail = word1 >> 15;
+
+    // each word holds 15 bits of pixels (3 rows of 5). drop the tail flag and
+    // put word 2 (rows 4 to 6) above word 1 (rows 1 to 3) to form one bitmap.
+    bitmap = (word1 & 0x7fff) | (static_cast<uint32_t>(word2 & 0x7fff) << 15);
+  }
+
+  if (has_tail) {
+    y_pos += 2;
+  }
+
+  for (int y = y_pos; y < y_pos + 6; ++y) {
+    for (int x = x_pos; x < x_pos + 5; ++x) {
+      if (bitmap & 1u << (5 * (y - y_pos) + (x - x_pos))) {
+        disp_setpixel(emu, x, y, color);
+      }
+    }
+  }
+}
+
+void Firmware::print_str(Emu& emu) {
+  // all the parameters are already right where they need to be to call
+  // print_char over and over, we really dont need to do much here
+  uint16_t str_pointer = get_param(emu, 4);
+  uint16_t str_len = get_param(emu, 5);
+
+  for (uint16_t i = str_pointer; i < str_pointer + str_len; ++i) {
+    // var i points to current char, set param 4 to that for print_char
+    set_param(emu, 4, emu.memory[i]);
+    print_char(emu);
+    // advance x param forward
+    set_param(emu, 2, get_param(emu, 2) + 6);
+  }
+}
+
+void Firmware::print_fancy(Emu& emu) {
+  uint16_t str_pointer = get_param(emu, 4);
+  uint16_t str_len = get_param(emu, 5);
+  int x_pos = get_param(emu, 2);
+  int y_pos = get_param(emu, 1);
+
+  // we count how long each line is, call print_str for that line depending on
+  // how long it is, and then advance the pointer forward
+  uint16_t line_len = 0;
+
+  for (uint16_t i = str_pointer; i < str_pointer + str_len; ++i) {
+    ++line_len;
+    // 46 is a newline char in novachar format
+    if (emu.memory[i] == 46) {
+      // print current line
+      set_param(emu, 5, line_len);
+      print_str(emu);
+
+      // advance to next line
+      str_pointer += line_len;
+      set_param(emu, 4, str_pointer);
+      line_len = 0;
+      set_param(emu, 2, x_pos);
+      y_pos -= 10;
+      set_param(emu, 1, y_pos);
+    }
+  }
+  // print last line
+  set_param(emu, 5, line_len);
+  print_str(emu);
+}
+
+void Firmware::int_to_str(Emu& emu) {
+  const uint16_t num = get_param(emu, 1);
+  const bool is_signed = get_param(emu, 2) != 0;
+
+  int32_t value = is_signed ? static_cast<int16_t>(num) : num;
+  const bool negative = value < 0;
+  uint32_t magnitude = negative ? static_cast<uint32_t>(-value) : value;
+
+  uint16_t chars[6];
+  uint16_t length = 0;
+
+  if (negative) {
+    chars[length++] = ascii_to_novachar('-');
+  }
+
+  uint16_t digits[5];
+  uint16_t digit_count = 0;
+  do {
+    digits[digit_count++] = ascii_to_novachar('0' + magnitude % 10);
+    magnitude /= 10;
+  } while (magnitude != 0);
+
+  while (digit_count > 0) {
+    chars[length++] = digits[--digit_count];
+  }
+
+  set_return(emu, 1, length);
+  for (uint16_t i = 0; i < length; ++i) {
+    set_return(emu, 2 + i, chars[i]);
+  }
+}
+
+void Firmware::hex_to_str(Emu& emu) {
+  const uint16_t num = get_param(emu, 1);
+
+  // always writes 4 padded hex digits, most significant first.
+  constexpr uint16_t DIGITS = 4;
+  for (uint16_t i = 0; i < DIGITS; ++i) {
+    const uint16_t nibble = (num >> (4 * (DIGITS - 1 - i))) & 0xf;
+    const char c = nibble < 10 ? '0' + nibble : 'a' + (nibble - 10);
+    set_return(emu, 1 + i, ascii_to_novachar(c));
+  }
+}
+
+// =============================================================================
+// math
+// =============================================================================
+
+// =============================================================================
+// 3d
+// =============================================================================
+
+void Firmware::point3d_to_point2d(Emu& emu) {
+  int16_t x_3d = get_param(emu, 2);
+  int16_t y_3d = get_param(emu, 1);
+  int16_t z_3d = get_param(emu, 3);
+  // 3d coordinates are stored in 8.8
+
+  if (z_3d <= 0) {
+    return;
+  }
+
+  int16_t x = (static_cast<int32_t>(x_3d) * 160 / z_3d) + 160;
+  int16_t y = (static_cast<int32_t>(y_3d) * 160 / z_3d) + 96;
+
+  set_return(emu, 1, y);
+  set_return(emu, 2, x);
+}
+
+// =============================================================================
+// memory
+// =============================================================================
