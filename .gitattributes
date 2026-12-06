@@ -1,1 +1,1 @@
-*.novasm linguist-language=Assembly
+*.asm linguist-language=Assembly
