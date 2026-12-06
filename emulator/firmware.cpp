@@ -1,7 +1,9 @@
 #include "emulator.hpp"
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <numbers>
 
 inline uint16_t get_param(Emu& emu, uint16_t n) {
   return emu.memory[MemPositions::Params + n];
@@ -252,6 +254,7 @@ void Firmware::render_tri(Emu& emu) {
     int x;
     int y;
   };
+
   Point p1{get_param(emu, 2), get_param(emu, 1)};
   Point p2{get_param(emu, 5), get_param(emu, 4)};
   Point p3{get_param(emu, 7), get_param(emu, 6)};
@@ -268,8 +271,9 @@ void Firmware::render_tri(Emu& emu) {
   // line point a to b, at a y value
   auto edge_x = [](int ax, int ay, int bx, int by, int y) {
     const int dy = by - ay;
-    if (dy == 0)
+    if (dy == 0) {
       return ax;
+    }
     return ax + (bx - ax) * (y - ay) / dy;
   };
 
@@ -674,6 +678,132 @@ void Firmware::hex_to_str(Emu& emu) {
 // math
 // =============================================================================
 
+void Firmware::div_mod(Emu& emu) {
+  // divide and give remainder
+  int16_t numerator = get_param(emu, 1);
+  int16_t denominator = get_param(emu, 2);
+  set_return(emu, 1, numerator / denominator);
+  set_return(emu, 2, numerator % denominator);
+}
+
+void Firmware::sin_fancy(Emu& emu) {
+  // lookup table only supports 0 to 90, this extends capability to be any angle
+  // as well as having things like sin(270deg) be -1 instead of just 1
+
+  // returns 8.8 format
+
+  constexpr uint16_t sin_lookup = MemPositions::SinTable;
+  int16_t angle = get_param(emu, 1);
+
+  // get the angle to be 0 to 359
+  angle %= 360;
+  if (angle < 0) {
+    angle += 360;
+  }
+
+  bool negative = angle > 180;
+
+  angle %= 180;
+
+  if (angle > 90) {
+    angle = 180 - angle;
+  }
+
+  int16_t result = emu.memory[sin_lookup + angle];
+
+  if (negative) {
+    result *= -1;
+  }
+
+  set_return(emu, 1, result);
+}
+
+void Firmware::cos_fancy(Emu& emu) {
+  // reuse sin_fancy logic
+  int16_t angle = get_param(emu, 1);
+
+  // do this logic here to prevent overflow
+  angle %= 360;
+  if (angle < 0) {
+    angle += 360;
+  }
+
+  int16_t sin_angle = 90 - angle;
+
+  set_param(emu, 1, sin_angle);
+  sin_fancy(emu);
+  set_param(emu, 1, angle);
+}
+
+void Firmware::tan_fancy(Emu& emu) {
+  // the lookup table only covers 0 to 45 degrees, this extends it to any angle
+  // tan repeats every 180 degrees and is odd around 90, so 0 to 179 is enough
+
+  // returns 8.8 format
+
+  constexpr uint16_t tan_lookup = MemPositions::TanTable;
+  int16_t angle = get_param(emu, 1);
+
+  // get the angle to be 0 to 179
+  angle %= 180;
+  if (angle < 0) {
+    angle += 180;
+  }
+
+  // tan(180 - a) is -tan(a)
+  const bool negative = angle > 90;
+  if (negative) {
+    angle = 180 - angle;
+  }
+
+  int16_t result;
+  if (angle > 45) {
+    // tan(a) = 1 / tan(90 - a). both are 8.8, so 256 * (256 / t) = 65536 / t
+    const uint16_t t = emu.memory[tan_lookup + (90 - angle)];
+    // tan(90) is undefined and its entry is 0, avoid dividing by zero
+    result = t == 0 ? 0 : static_cast<int16_t>(65536 / t);
+  } else {
+    result = emu.memory[tan_lookup + angle];
+  }
+
+  if (negative) {
+    result *= -1;
+  }
+
+  set_return(emu, 1, result);
+}
+
+// asin, acos, atan are meant to approximate rather than use lookup
+
+void Firmware::asin(Emu& emu) {
+  // input is 8.8 fixed point, output is a whole angle in degrees so it can be
+  // fed straight back into sin_fancy/cos_fancy
+  double sin_theta = static_cast<int16_t>(get_param(emu, 1)) / 256.0;
+  // anything outside -1..1 is invalid, clamp instead of returning NaN
+  sin_theta = std::clamp(sin_theta, -1.0, 1.0);
+
+  const int16_t angle = static_cast<int16_t>(
+    std::lround(std::asin(sin_theta) * 180.0 / std::numbers::pi));
+  set_return(emu, 1, angle);
+}
+
+void Firmware::acos(Emu& emu) {
+  double cos_theta = static_cast<int16_t>(get_param(emu, 1)) / 256.0;
+  cos_theta = std::clamp(cos_theta, -1.0, 1.0);
+
+  const int16_t angle = static_cast<int16_t>(
+    std::lround(std::acos(cos_theta) * 180.0 / std::numbers::pi));
+  set_return(emu, 1, angle);
+}
+
+void Firmware::atan(Emu& emu) {
+  const double tan_theta = static_cast<int16_t>(get_param(emu, 1)) / 256.0;
+
+  const int16_t angle = static_cast<int16_t>(
+    std::lround(std::atan(tan_theta) * 180.0 / std::numbers::pi));
+  set_return(emu, 1, angle);
+}
+
 // =============================================================================
 // 3d
 // =============================================================================
@@ -685,6 +815,8 @@ void Firmware::point3d_to_point2d(Emu& emu) {
   // 3d coordinates are stored in 8.8
 
   if (z_3d <= 0) {
+    // offscreeuint16_t valuen
+    set_return(emu, 3, 1);
     return;
   }
 
@@ -693,6 +825,10 @@ void Firmware::point3d_to_point2d(Emu& emu) {
 
   set_return(emu, 1, y);
   set_return(emu, 2, x);
+}
+
+void Firmware::point3d_rot(Emu& emu) {
+  // TODO
 }
 
 // =============================================================================
