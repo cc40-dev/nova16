@@ -33,6 +33,24 @@ add_executable(emulator
 target_include_directories(emulator PRIVATE emulator)
 target_link_libraries(emulator PRIVATE SDL3::SDL3)
 
+target_compile_options(emulator PRIVATE
+  -O3
+  -march=native
+  -flto=auto
+  -fno-plt
+  -fno-exceptions
+  -fno-rtti
+  -funroll-loops
+  -falign-functions=32
+  -falign-loops=32
+  -falign-jumps=32
+  -fno-semantic-interposition
+  -fno-stack-protector
+  --param=inline-unit-growth=60
+  -DNDEBUG
+)
+target_link_options(emulator PRIVATE -flto=auto)
+
 add_executable(cartridge_creator cartridge_creator/cartridge_creator.cpp)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
