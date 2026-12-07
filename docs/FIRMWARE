@@ -128,8 +128,8 @@ all functions available in the nova16 system firmware library.
     - 1 - y_position: y coordinate.
     - 2 - x_position: x coordinate.
     - 3 - color: text color.
-    - 4 - string_length: length of the string.
-    - 5 - string_addr: memory address of the string data.
+    - 4 - string_addr: memory address of the string data.
+    - 5 - string_length: length of the string.
 
 16. print_fancy
   description: print a string with support for newlines
@@ -161,6 +161,7 @@ all functions available in the nova16 system firmware library.
   returns:
     - 1 - y: projected 2d y coordinate.
     - 2 - x: projected 2d x coordinate.
+    - 3 - behind_camera: 1 if z is 0 or negative, 0 otherwise.
 
 20. point3d_rot
   description: rotate a 3d coordinate (3d coordinates use 8.8 fixed points).
@@ -186,16 +187,14 @@ all functions available in the nova16 system firmware library.
   params:
     - 1 - angle.
   returns:
-    - 1 - value.
-    - 2 - sign.
+    - 1 - value (signed, 8.8 fixed point).
 
 23. cos_fancy
   description: get cos for any integer angle from the sin table.
   params:
     - 1 - angle.
   returns:
-    - 1 - value.
-    - 2 - sign.
+    - 1 - value (signed, 8.8 fixed point).
 
 24. tan_fancy
   description: get tan for any integer angle from the tan table (dont expect
@@ -203,8 +202,7 @@ all functions available in the nova16 system firmware library.
   params:
     - 1 - angle.
   returns:
-    - 1 - value.
-    - 2 - sign.
+    - 1 - value (signed, 8.8 fixed point).
 
 25. asin
   description: take fixed point (8.8) value and return an angle via
