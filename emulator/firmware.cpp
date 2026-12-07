@@ -776,8 +776,6 @@ void Firmware::tan_fancy(Emu& emu) {
 // asin, acos, atan are meant to approximate rather than use lookup
 
 void Firmware::asin(Emu& emu) {
-  // input is 8.8 fixed point, output is a whole angle in degrees so it can be
-  // fed straight back into sin_fancy/cos_fancy
   double sin_theta = static_cast<int16_t>(get_param(emu, 1)) / 256.0;
   // anything outside -1..1 is invalid, clamp instead of returning NaN
   sin_theta = std::clamp(sin_theta, -1.0, 1.0);
@@ -828,7 +826,58 @@ void Firmware::point3d_to_point2d(Emu& emu) {
 }
 
 void Firmware::point3d_rot(Emu& emu) {
-  // TODO
+  double x = static_cast<int16_t>(get_param(emu, 2));
+  double y = static_cast<int16_t>(get_param(emu, 1));
+  double z = static_cast<int16_t>(get_param(emu, 3));
+
+  // deg to rad
+  const double yaw =
+    static_cast<int16_t>(get_param(emu, 4)) * std::numbers::pi / 180.0;
+  const double pitch =
+    static_cast<int16_t>(get_param(emu, 5)) * std::numbers::pi / 180.0;
+  const double roll =
+    static_cast<int16_t>(get_param(emu, 6)) * std::numbers::pi / 180.0;
+
+  // y-up rotation: +x right, +y up, +z into the screen.
+  // both outputs of a rotation are computed before anything is written back,
+  // otherwise the second line would use the already rotated value.
+
+  // yaw around y
+  {
+    const double c = std::cos(yaw);
+    const double s = std::sin(yaw);
+    const double rotated_x = x * c + z * s;
+    z = -x * s + z * c;
+    x = rotated_x;
+  }
+
+  // pitch around x
+  {
+    const double c = std::cos(pitch);
+    const double s = std::sin(pitch);
+    const double rotated_y = y * c - z * s;
+    z = y * s + z * c;
+    y = rotated_y;
+  }
+
+  // roll around z
+  {
+    const double c = std::cos(roll);
+    const double s = std::sin(roll);
+    const double rotated_x = x * c - y * s;
+    y = x * s + y * c;
+    x = rotated_x;
+  }
+
+  // round
+  // convert to int16_t to preserve sign at 16 bit
+  // convert to uint16_t
+  set_return(
+    emu, 1, static_cast<uint16_t>(static_cast<int16_t>(std::lround(y))));
+  set_return(
+    emu, 2, static_cast<uint16_t>(static_cast<int16_t>(std::lround(x))));
+  set_return(
+    emu, 3, static_cast<uint16_t>(static_cast<int16_t>(std::lround(z))));
 }
 
 // =============================================================================
