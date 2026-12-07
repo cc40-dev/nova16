@@ -1,7 +1,10 @@
 #include "emulator.hpp"
 #include <iostream>
+#include <random>
 
 bool Emu::init() {
+  random.seed(std::random_device{}());
+
   if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO)) {
     std::cerr << "SDL initialization failed: " << SDL_GetError() << "\n";
     return false;

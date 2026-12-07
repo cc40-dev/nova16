@@ -26,6 +26,24 @@ struct SdlRendererDeleter {
   }
 };
 
+struct Random {
+  uint32_t state = 1;
+
+  void seed(uint32_t s) {
+    // xorshift must never have an all-zero state, so fall back to a non-zero
+    // constant (just an arbitrary odd number)
+    state = s == 0 ? 0x6d2b79f5u : s;
+  }
+
+  uint16_t next() {
+    // xorshift32: fast and keeps its state in this struct
+    state ^= state << 13;
+    state ^= state >> 17;
+    state ^= state << 5;
+    return static_cast<uint16_t>(state);
+  }
+};
+
 struct Emu {
 
   std::array<std::array<uint16_t, 128>, 10> font;
@@ -33,6 +51,7 @@ struct Emu {
   // memory
   std::array<uint16_t, MEM_SIZE> memory;
   std::array<uint16_t, 8> registers;
+  Random random;
   std::vector<std::array<uint16_t, CART_SIZE>> cartridge;
   bool sfx_written; // used to check if a value was stored to the sfx area for
                     // audio recently
@@ -52,8 +71,8 @@ struct Emu {
   bool init();
   bool load_cart(std::string cart_file_path);
 
-  void load(uint16_t reg, uint16_t addr);
-  void store(uint16_t reg, uint16_t addr);
+  void load(uint16_t& reg, uint16_t addr);
+  void store(uint16_t value, uint16_t addr);
 
   void cart_bswitch(uint16_t banknum);
   void font_bswitch(uint16_t banknum);
