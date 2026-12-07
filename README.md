@@ -124,7 +124,7 @@ Each instruction takes in one of 4 formats:
 
 - 0x0032 - 0x0069 : 4 FM synthesis channels, read audio docs for more info
 
-#### Immediate BIOS
+#### BIOS
 
 - 0x0080 - 0x017f : 256 * reciprocal of 1 to 256
 
@@ -144,7 +144,7 @@ Each instruction takes in one of 4 formats:
 
 - 0x0411 - 0x0420 : Return values
 
-- 0x0421 - 0x0440 : Scratchpad, can be modified at any time by BIOS functions
+- 0x0421 - 0x0440 : Scratchpad, can be modified at any time by firmware functions
   so this is very unpredictable
 
 - 0x0441 - 0x07ff : Free to use memory, use this to store variables
@@ -153,7 +153,7 @@ Each instruction takes in one of 4 formats:
 
 - 0x0800 - 0x47ff : Cartridge, can be banked
 
-- 0x4800 - 0x67ff : Non immediate BIOS, holds funcs
+- 0x4800 - 0x67ff : Firmware, holds funcs
 
 - 0x6800 - 0xa000 : Non immediate free to use memory
 
