@@ -883,3 +883,44 @@ void Firmware::point3d_rot(Emu& emu) {
 // =============================================================================
 // memory
 // =============================================================================
+
+// it seems intuitive to use std::memmove or other native C++ functions to
+// modify memory, but this would bypass readonly and other things, so we have to
+// use emu.store for each value
+
+void Firmware::mem_copy(Emu& emu) {
+  uint16_t origin = get_param(emu, 1);
+  uint16_t dest = get_param(emu, 2);
+  uint16_t size = get_param(emu, 3);
+
+  if (size == 0 || origin == dest) {
+    return;
+  }
+
+  if ((origin > dest) ? false : (dest - origin < size)) {
+    // copy from end to start
+    for (int i = size - 1; i > -1; --i) {
+      emu.store(
+        emu.memory[static_cast<uint16_t>(origin + i)],
+        static_cast<uint16_t>(dest + i));
+    }
+  } else {
+    // copy from start to end
+    for (int i = 0; i < size; ++i) {
+      emu.store(
+        emu.memory[static_cast<uint16_t>(origin + i)],
+        static_cast<uint16_t>(dest + i));
+    }
+  }
+  return;
+}
+
+void Firmware::mem_fill(Emu& emu) {
+  uint16_t value = get_param(emu, 1);
+  uint16_t dest = get_param(emu, 2);
+  uint16_t size = get_param(emu, 3);
+
+  for (int i = dest; i < dest + size; i++) {
+    emu.store(value, static_cast<uint16_t>(i));
+  }
+}
