@@ -12,5 +12,5 @@ MV B C
 MV A B
 INC -1
 JZ 2
-JMP -5
+JMP loop_start
 HLT
