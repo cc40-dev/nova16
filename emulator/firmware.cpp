@@ -44,33 +44,20 @@ inline void set_return(Emu& emu, uint16_t n, uint16_t value) {
 // bswitches
 // =============================================================================
 
-inline bool valid_bank(Emu& emu, uint16_t bank) {
-  return bank < emu.cartridge.size();
-}
-
 void Firmware::bswitch(Emu& emu) {
   const uint16_t bank = get_param(emu, 1);
-  if (valid_bank(emu, bank)) {
-    emu.cart_bswitch(bank);
-  }
-  emu.memory[MemPositions::CartBswitch] = bank;
+  emu.store(bank, MemPositions::CartBswitch);
 }
 
 void Firmware::bswitch_to(Emu& emu) {
   const uint16_t bank = get_param(emu, 1);
-  if (valid_bank(emu, bank)) {
-    emu.cart_bswitch(bank);
-  }
-  emu.memory[MemPositions::CartBswitch] = bank;
+  emu.store(bank, MemPositions::CartBswitch);
   emu.jump(get_param(emu, 2));
 }
 
 void Firmware::bswitch_dyn(Emu& emu) {
   const uint16_t bank = get_param(emu, 1);
-  if (valid_bank(emu, bank)) {
-    emu.cart_bswitch(bank);
-  }
-  emu.memory[MemPositions::CartBswitch] = bank;
+  emu.store(bank, MemPositions::CartBswitch);
   emu.jump(emu.memory[get_param(emu, 2)]);
 }
 
@@ -309,10 +296,17 @@ void Firmware::render_tri(Emu& emu) {
 void Firmware::render_rect(Emu& emu) {
   uint32_t color = Emu::rgb565_to_u32(get_param(emu, 3));
 
+  const int width = get_param(emu, 5);
+  const int height = get_param(emu, 4);
+  if (width <= 0 || height <= 0) {
+    return;
+  }
+
   int x1 = get_param(emu, 2);
   int y1 = get_param(emu, 1);
-  int x2 = x1 + get_param(emu, 5);
-  int y2 = y1 + get_param(emu, 4);
+  // the span is inclusive, so the last pixel is start + size - 1
+  int x2 = x1 + width - 1;
+  int y2 = y1 + height - 1;
 
   // reorder if necessary
   if (x1 > x2) {
@@ -604,28 +598,35 @@ void Firmware::print_fancy(Emu& emu) {
   int x_pos = get_param(emu, 2);
   int y_pos = get_param(emu, 1);
 
+  // the loop bound must not depend on str_pointer because str_pointer moves
+  // forward on every newline; capture the end once up front.
+  const uint16_t str_end = str_pointer + str_len;
+
   // we count how long each line is, call print_str for that line depending on
   // how long it is, and then advance the pointer forward
+  uint16_t line_start = str_pointer;
   uint16_t line_len = 0;
 
-  for (uint16_t i = str_pointer; i < str_pointer + str_len; ++i) {
-    ++line_len;
-    // 46 is a newline char in novachar format
+  for (uint16_t i = str_pointer; i < str_end; ++i) {
+    // 46 is a newline char in novachar format, it is not printed itself
     if (emu.memory[i] == 46) {
       // print current line
+      set_param(emu, 4, line_start);
       set_param(emu, 5, line_len);
       print_str(emu);
 
       // advance to next line
-      str_pointer += line_len;
-      set_param(emu, 4, str_pointer);
+      line_start = i + 1;
       line_len = 0;
       set_param(emu, 2, x_pos);
       y_pos -= 10;
       set_param(emu, 1, y_pos);
+    } else {
+      ++line_len;
     }
   }
   // print last line
+  set_param(emu, 4, line_start);
   set_param(emu, 5, line_len);
   print_str(emu);
 }
@@ -682,6 +683,12 @@ void Firmware::div_mod(Emu& emu) {
   // divide and give remainder
   int16_t numerator = get_param(emu, 1);
   int16_t denominator = get_param(emu, 2);
+  if (denominator == 0) {
+    // same as the other firmware functions: invalid params fail silently
+    set_return(emu, 1, 0);
+    set_return(emu, 2, 0);
+    return;
+  }
   set_return(emu, 1, numerator / denominator);
   set_return(emu, 2, numerator % denominator);
 }
@@ -813,7 +820,7 @@ void Firmware::point3d_to_point2d(Emu& emu) {
   // 3d coordinates are stored in 8.8
 
   if (z_3d <= 0) {
-    // offscreeuint16_t valuen
+    // point is behind the camera, flag it and do not project
     set_return(emu, 3, 1);
     return;
   }
@@ -823,6 +830,8 @@ void Firmware::point3d_to_point2d(Emu& emu) {
 
   set_return(emu, 1, y);
   set_return(emu, 2, x);
+  // clear the behind-camera flag from any previous call
+  set_return(emu, 3, 0);
 }
 
 void Firmware::point3d_rot(Emu& emu) {
