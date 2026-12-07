@@ -1,4 +1,5 @@
 #include "emulator.hpp"
+#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <cstring>
@@ -51,10 +52,13 @@ bool Emu::load_cart(std::string cart_file_path) {
     }
   }
 
-  // Load bank 0 into memory at address 0x0800 (2048)
-  if (bank_count > 0) {
-    cart_bswitch(0);
-  }
+  // Load bank 0 into memory at address 0x0800 (2048).
+  // Do not use cart_bswitch here: at startup memory[CartBswitch] is 0, so it
+  // would save the empty memory over bank 0 before loading it back, wiping the
+  // cartridge we just read.
+  std::copy_n(
+    cartridge[0].begin(), CART_SIZE, memory.begin() + MemPositions::Cartridge);
+  memory[MemPositions::CartBswitch] = 0;
 
   return true;
 }
