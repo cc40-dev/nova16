@@ -24,5 +24,17 @@ bool Emu::init() {
     return false;
   }
 
+  disp_texture.reset(SDL_CreateTexture(
+    renderer.get(),
+    SDL_PIXELFORMAT_RGBA8888,
+    SDL_TEXTUREACCESS_STREAMING,
+    320,
+    192));
+  if (!disp_texture) {
+    std::cerr << "Texture creation failed: " << SDL_GetError() << "\n";
+    SDL_Quit();
+    return false;
+  }
+
   return true;
 }

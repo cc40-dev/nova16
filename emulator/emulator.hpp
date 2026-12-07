@@ -26,6 +26,14 @@ struct SdlRendererDeleter {
   }
 };
 
+struct SdlTextureDeleter {
+  void operator()(SDL_Texture* texture) const noexcept {
+    if (texture) {
+      SDL_DestroyTexture(texture);
+    }
+  }
+};
+
 struct Random {
   uint32_t state = 1;
 
@@ -59,6 +67,7 @@ struct Emu {
   // graphics
   std::unique_ptr<SDL_Window, SdlWindowDeleter> window;
   std::unique_ptr<SDL_Renderer, SdlRendererDeleter> renderer;
+  std::unique_ptr<SDL_Texture, SdlTextureDeleter> disp_texture;
   std::array<uint32_t, DISP_SIZE> disp_buffer;
   static uint32_t rgb565_to_u32(uint16_t color);
 
@@ -83,6 +92,7 @@ struct Emu {
   void cycle();
   void tick_io();
   void tick_audio();
+  void render();
 
   void run_normal();
   void run_debug();
@@ -147,7 +157,7 @@ enum : uint16_t {
   SqrtTable = 0x0180,
   SinTable = 0x0280,
   TanTable = 0x02db,
-  FirmwareJumpTable = 0x02db,
+  FirmwareJumpTable = 0x0309,
   FontTable = 0x381,
   Params = 0x0400,
   Returns = 0x0410,

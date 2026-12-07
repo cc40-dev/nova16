@@ -1,6 +1,5 @@
 #include "emulator.hpp"
 #include <chrono>
-#include <thread>
 #include <print>
 
 void Emu::run_debug() {
@@ -11,7 +10,7 @@ void Emu::run_debug() {
       tick_audio();
       const auto start = steady::now();
       constexpr auto time_tick = std::chrono::duration_cast<steady::duration>(
-          std::chrono::duration<double>(1.0 / 240.0));
+        std::chrono::duration<double>(1.0 / 240.0));
 
       while (clock && steady::now() - start < time_tick) {
         for (int i = 0; i < 10000 && clock; i++) {
@@ -21,6 +20,7 @@ void Emu::run_debug() {
         }
       }
     }
+    // four 240 Hz ticks make one 60 Hz frame
+    render();
   }
-  SDL_RenderPresent(renderer.get());
 }
