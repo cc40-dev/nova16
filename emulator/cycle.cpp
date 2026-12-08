@@ -54,7 +54,8 @@ void Emu::cycle() {
     registers[reg2] = backup;
   } break;
   case Op::CMP:
-    carry = registers[reg1] < registers[reg2];
+    carry = static_cast<int16_t>(registers[reg1]) <
+            static_cast<int16_t>(registers[reg2]);
     break;
   case Op::ST:
     store(registers[Reg::A], immediate);
