@@ -1,9 +1,13 @@
 import array
 import math
 import os
+import sys
 
 script_dir = os.path.dirname(os.path.abspath(__file__))
-immediate_bios_path = os.path.join(script_dir, "bios.bin")
+if len(sys.argv) > 1:
+    immediate_bios_path = sys.argv[1]
+else:
+    immediate_bios_path = os.path.join(script_dir, "bios.bin")
 
 lookup_table_list = []
 

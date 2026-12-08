@@ -1,3 +1,7 @@
+# this file is temporarily abandoned for HLE. I will probably attempt to
+# fully implement this later for pure HLE.
+
+
 # Note: There WILL be a lot more commenting here. This is because I find
 # assembly a lot more confusing to keep track of, and also because most people
 # would as far as I'd know be confused by assembly to.

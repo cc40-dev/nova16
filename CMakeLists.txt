@@ -24,7 +24,9 @@ add_executable(emulator
   emulator/init.cpp
   emulator/input.cpp
   emulator/jump_hle.cpp
+  emulator/load_bios.cpp
   emulator/load_cart.cpp
+  emulator/render.cpp
   emulator/run_debug.cpp
   emulator/run_normal.cpp
   emulator/st_ld.cpp
@@ -55,11 +57,13 @@ add_executable(cartridge_creator cartridge_creator/cartridge_creator.cpp)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
-add_custom_target(
-  build_bios ALL
+add_custom_command(
+  OUTPUT "${CMAKE_BINARY_DIR}/bios.bin"
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/system/bios_gen.py"
-  COMMAND $<TARGET_FILE:assembler> "${CMAKE_SOURCE_DIR}/system/firmware.asm"
-  WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
-  DEPENDS assembler
-  COMMENT "Generating BIOS and assembling firmware"
+          "${CMAKE_BINARY_DIR}/bios.bin"
+  DEPENDS "${CMAKE_SOURCE_DIR}/system/bios_gen.py"
+  COMMENT "Generating BIOS"
 )
+
+add_custom_target(build_bios ALL DEPENDS "${CMAKE_BINARY_DIR}/bios.bin")
+add_dependencies(emulator build_bios)
