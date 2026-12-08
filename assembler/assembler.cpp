@@ -221,33 +221,33 @@ int main(int argc, char* argv[]) {
         return 1;
       }
 
+      // target - (pc + 1) for relative jumps
+      bool is_relative = false;
+      switch (opinfo.opcode) {
+      case Op::JMP:
+      case Op::JZ:
+      case Op::JC:
+      case Op::JANZ:
+      case Op::JAZ:
+      case Op::JL:
+        is_relative = true;
+        break;
+      default:
+        break;
+      }
+
       int immediate_int;
-      if (label_to_addr.contains(tokens[1])) {
-        // calculate address relative to label
-        int target = label_to_addr[tokens[1]];
-        immediate_int = target - pc;
-      } else {
-        try {
-          int target = std::stoi(tokens[1], nullptr, 0);
-          switch (opinfo.opcode) {
-          case Op::JMP:
-          case Op::JZ:
-          case Op::JC:
-          case Op::JANZ:
-          case Op::JAZ:
-          case Op::JL:
-            // calculate relatively for those
-            immediate_int = target - (pc + 1);
-            break;
-          default:
-            immediate_int = target;
-            break;
-          }
-          immediate_int = std::stoi(tokens[1], nullptr, 0);
-        } catch (const std::exception&) {
-          syntax_error(ld.line);
-          return 1;
+      try {
+        int target;
+        if (label_to_addr.contains(tokens[1])) {
+          target = label_to_addr[tokens[1]];
+        } else {
+          target = std::stoi(tokens[1], nullptr, 0);
         }
+        immediate_int = is_relative ? target - (pc + 1) : target;
+      } catch (const std::exception&) {
+        syntax_error(ld.line);
+        return 1;
       }
 
       if (immediate_int > 2047 || immediate_int < -1024) {
