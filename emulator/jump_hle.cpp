@@ -18,7 +18,7 @@ void Emu::cart_bswitch(uint16_t bank_num) {
     return;
   }
 
-  // save the live cartridge data back into whichever bank is loaded
+  // save the cartridge data back into whichever bank is loaded
   if (current_bank < cartridge.size()) {
     std::copy_n(
       memory.begin() + MemPositions::Cartridge,
@@ -52,11 +52,13 @@ void Emu::jump(uint16_t addr) {
   }
 
   // switch statement for HLE
+
   switch (addr) {
   // this is not the real assembly according jumptable, but it doesn't matter
-  // since no LLE anyways in the assembly i might add support for this
+  // since no LLE firmware yet anyways.
   case 0x4800:
     Firmware::bswitch(*this);
+    emu_return();
     break;
   case 0x4803: // bswitch_to
     Firmware::bswitch_to(*this);
@@ -66,81 +68,110 @@ void Emu::jump(uint16_t addr) {
     break;
   case 0x4809:
     Firmware::disp_goto_xy(*this);
+    emu_return();
     break;
   case 0x480c:
     Firmware::fill_disp(*this);
+    emu_return();
     break;
   case 0x480f:
     Firmware::render_pixel(*this);
+    emu_return();
     break;
   case 0x4812:
     Firmware::render_hori_line(*this);
+    emu_return();
     break;
   case 0x4815:
     Firmware::render_hori_given_addr(*this);
+    emu_return();
     break;
   case 0x4818:
     Firmware::render_line(*this);
+    emu_return();
     break;
   case 0x481b:
     Firmware::render_tri(*this);
+    emu_return();
     break;
   case 0x481e:
     Firmware::render_rect(*this);
+    emu_return();
     break;
   case 0x4821:
     Firmware::render_circle(*this);
+    emu_return();
     break;
   case 0x4824:
     Firmware::render_sprite(*this);
+    emu_return();
     break;
   case 0x4827:
     Firmware::print_char(*this);
+    emu_return();
     break;
   case 0x482a:
     Firmware::print_str(*this);
+    emu_return();
     break;
   case 0x482d:
     Firmware::print_fancy(*this);
+    emu_return();
     break;
   case 0x4830:
     Firmware::int_to_str(*this);
+    emu_return();
     break;
   case 0x4833:
     Firmware::hex_to_str(*this);
+    emu_return();
     break;
   case 0x4836:
     Firmware::point3d_to_point2d(*this);
+    emu_return();
     break;
   case 0x4839:
     Firmware::point3d_rot(*this);
+    emu_return();
     break;
   case 0x483c:
     Firmware::div_mod(*this);
+    emu_return();
     break;
   case 0x483f:
     Firmware::sin_fancy(*this);
+    emu_return();
     break;
   case 0x4842:
     Firmware::cos_fancy(*this);
+    emu_return();
     break;
   case 0x4845:
     Firmware::tan_fancy(*this);
+    emu_return();
     break;
   case 0x4848:
     Firmware::asin(*this);
+    emu_return();
     break;
   case 0x484b:
     Firmware::acos(*this);
+    emu_return();
     break;
   case 0x484e:
     Firmware::atan(*this);
+    emu_return();
     break;
   case 0x4851:
     Firmware::mem_copy(*this);
+    emu_return();
     break;
   case 0x4854:
     Firmware::mem_fill(*this);
+    emu_return();
     break;
+  default:
+    program_counter = addr;
+    return;
   }
 }

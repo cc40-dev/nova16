@@ -5,7 +5,6 @@ void Emu::render() {
     return;
   }
 
-  // upload the whole framebuffer to renderer and stretch it over the window
   SDL_UpdateTexture(
     disp_texture.get(), nullptr, disp_buffer.data(), 320 * sizeof(uint32_t));
   SDL_RenderClear(renderer.get());

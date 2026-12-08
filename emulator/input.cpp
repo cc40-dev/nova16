@@ -3,9 +3,9 @@
 #include <algorithm>
 
 static uint16_t get_key_index_and_shift(SDL_Scancode scancode, bool& out_shift) {
-  // Exclude shift from key index.
-  // Bits 0-5: key index (1 to 46)
-  // Bit 6: shift state (handled externally or returned)
+  // exclude shift from key index.
+  // bits 0-5: key index (1 to 46)
+  // bit 6: shift state (handled externally or returned)
   switch (scancode) {
     case SDL_SCANCODE_1: return 1;
     case SDL_SCANCODE_2: return 2;
@@ -44,18 +44,18 @@ void Emu::tick_io() {
     if (event.type == SDL_EVENT_QUIT) {
       clock = false;
     } else if (event.type == SDL_EVENT_KEY_DOWN) {
-      // Ignore shift itself as a typed key
+      // ignore shift itself as a typed key
       if (event.key.scancode != SDL_SCANCODE_LSHIFT && event.key.scancode != SDL_SCANCODE_RSHIFT) {
         uint16_t key_idx = get_key_index_and_shift(event.key.scancode, shift_pressed);
         if (key_idx != 0) {
-          // Bits 0-5: key index
-          // Bit 6: shift flag
-          // Bit 15: 0 if currently pressed
+          // bits 0-5: key index
+          // bit 6: shift flag
+          // bit 15: 0 if currently pressed
           uint16_t val = (key_idx & 0x3F);
           if (shift_pressed) {
             val |= (1 << 6);
           }
-          memory[0x0004] = val & 0x7FFF; // Bit 15 = 0
+          memory[0x0004] = val & 0x7FFF; // bit 15 = 0
         }
       }
     } else if (event.type == SDL_EVENT_KEY_UP) {
@@ -67,13 +67,13 @@ void Emu::tick_io() {
             val |= (1 << 6);
           }
           memory[0x0005] = val;
-          memory[0x0004] |= 0x8000; // Bit 15 = 1 (no current press)
+          memory[0x0004] |= 0x8000; // bit 15 = 1 (no current press)
         }
       }
     }
   }
 
-  // Update 0x0000 - 0x0003 with continuous keyboard state (1 bit per key in character order)
+  // update 0x0000 - 0x0003 with continuous keyboard state (1 bit per key in character order)
   memory[0x0000] = 0;
   memory[0x0001] = 0;
   memory[0x0002] = 0;
@@ -128,19 +128,33 @@ void Emu::tick_io() {
     memory[0x0000 + word_idx] |= (1 << bit_offset);
   }
 
-  // Update mouse position (0x0006, 0x0007) and clicks (0x0008)
+  // update mouse position (0x0006, 0x0007) and clicks (0x0008)
   float mx = 0.0f, my = 0.0f;
   uint32_t buttons = SDL_GetMouseState(&mx, &my);
 
-  int win_w = 320, win_h = 192;
-  if (window) {
-    SDL_GetWindowSize(window.get(), &win_w, &win_h);
+  // window coords -> logical 320x192 coords, which accounts for scaling and
+  // letterbox bars added by the renderer's logical presentation
+  float logical_x = 0.0f, logical_y = 0.0f;
+  if (!renderer ||
+      !SDL_RenderCoordinatesFromWindow(
+        renderer.get(), mx, my, &logical_x, &logical_y)) {
+    // fall back to a plain stretch if there is no renderer (tests) or the
+    // conversion fails
+    int win_w = 320, win_h = 192;
+    if (window) {
+      SDL_GetWindowSize(window.get(), &win_w, &win_h);
+    }
+    logical_x =
+      (mx / std::max(1.0f, static_cast<float>(win_w))) * 320.0f;
+    logical_y =
+      (my / std::max(1.0f, static_cast<float>(win_h))) * 192.0f;
   }
-  uint16_t mapped_x = static_cast<uint16_t>((mx / std::max(1.0f, static_cast<float>(win_w))) * 319.0f);
-  uint16_t mapped_y = static_cast<uint16_t>((my / std::max(1.0f, static_cast<float>(win_h))) * 191.0f);
 
-  memory[0x0006] = std::clamp(mapped_x, static_cast<uint16_t>(0), static_cast<uint16_t>(319));
-  memory[0x0007] = std::clamp(mapped_y, static_cast<uint16_t>(0), static_cast<uint16_t>(191));
+  uint16_t mapped_x = static_cast<uint16_t>(std::clamp(logical_x, 0.0f, 319.0f));
+  uint16_t mapped_y = static_cast<uint16_t>(std::clamp(logical_y, 0.0f, 191.0f));
+
+  memory[0x0006] = mapped_x;
+  memory[0x0007] = mapped_y;
 
   uint16_t mouse_clicks = 0;
   if (buttons & SDL_BUTTON_LMASK) mouse_clicks |= (1 << 0);
@@ -148,6 +162,6 @@ void Emu::tick_io() {
   if (buttons & SDL_BUTTON_MMASK) mouse_clicks |= (1 << 2);
   memory[0x0008] = mouse_clicks;
 
-  // Update time in 1/240th of second intervals (0x0009)
+  // update time in 1/240th of second intervals (0x0009)
   memory[0x0009]++;
 }

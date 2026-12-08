@@ -43,7 +43,9 @@ int main(int argc, char *argv[]) {
   }
 
   Emu computer{};
-  computer.init();
+  if (!computer.init()) {
+    return 1;
+  }
 
   if (!computer.load_cart(argv[2])) {
     return 1;

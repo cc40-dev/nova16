@@ -78,6 +78,7 @@ struct Emu {
   bool carry = false; // carry flag
 
   bool init();
+  bool load_bios();
   bool load_cart(std::string cart_file_path);
 
   void load(uint16_t& reg, uint16_t addr);
@@ -163,7 +164,7 @@ enum : uint16_t {
   Returns = 0x0410,
   Scratchpad = 0x0420,
   Cartridge = 0x0800,
-  Firmware = 0x0800,
+  Firmware = 0x4800,
 };
 } // namespace MemPositions
 

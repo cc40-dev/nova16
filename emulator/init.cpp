@@ -10,16 +10,34 @@ bool Emu::init() {
     return false;
   }
 
-  window.reset(SDL_CreateWindow("Nova16 Emulator", 320, 192, 0));
+  if (!load_bios()) {
+    SDL_Quit();
+    return false;
+  }
+
+  // start at 3x so the 320x192 framebuffer is readable, but let the user
+  // resize freely; the renderer keeps the aspect ratio and integer scales.
+  window.reset(
+    SDL_CreateWindow("Nova16 Emulator", 960, 576, SDL_WINDOW_RESIZABLE));
   if (!window) {
     std::cerr << "Window creation failed: " << SDL_GetError() << "\n";
     SDL_Quit();
     return false;
   }
+  SDL_SetWindowMinimumSize(window.get(), 320, 192);
 
   renderer.reset(SDL_CreateRenderer(window.get(), nullptr));
   if (!renderer) {
     std::cerr << "Renderer creation failed: " << SDL_GetError() << "\n";
+    SDL_Quit();
+    return false;
+  }
+
+  // integer scaling
+  if (!SDL_SetRenderLogicalPresentation(
+        renderer.get(), 320, 192, SDL_LOGICAL_PRESENTATION_INTEGER_SCALE)) {
+    std::cerr << "Logical presentation setup failed: " << SDL_GetError()
+              << "\n";
     SDL_Quit();
     return false;
   }
@@ -35,6 +53,9 @@ bool Emu::init() {
     SDL_Quit();
     return false;
   }
+
+  // keep pixel art crisp when the framebuffer is scaled up
+  SDL_SetTextureScaleMode(disp_texture.get(), SDL_SCALEMODE_NEAREST);
 
   return true;
 }
