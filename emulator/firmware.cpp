@@ -551,7 +551,8 @@ void Firmware::print_char(Emu& emu) {
     const uint16_t char_code = get_param(emu, 4);
     // the upper bits select the font bank, the lower 6 bits are the slot
     emu.store(char_code >> 6, MemPositions::FontBswitch);
-    const uint16_t font_addr = MemPositions::FontTable + (char_code & 0b111111);
+    const uint16_t font_addr =
+      MemPositions::FontTable + 2 * (char_code & 0b111111);
 
     const uint16_t word1 = emu.memory[font_addr];
     const uint16_t word2 = emu.memory[font_addr + 1];

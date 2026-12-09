@@ -81,6 +81,7 @@ struct Emu {
 
   bool init();
   bool load_bios();
+  bool load_font();
   bool load_cart(std::string cart_file_path);
 
   void load(uint16_t& reg, uint16_t addr);

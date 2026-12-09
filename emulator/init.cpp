@@ -15,6 +15,11 @@ bool Emu::init() {
     return false;
   }
 
+  if (!load_font()) {
+    SDL_Quit();
+    return false;
+  }
+
   // start at 3x so the 320x192 framebuffer is readable, but let the user
   // resize freely; the renderer keeps the aspect ratio and integer scales.
   window.reset(
