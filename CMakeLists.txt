@@ -24,6 +24,7 @@ add_executable(nova16-cli
   emulator/input.cpp
   emulator/jump_hle.cpp
   emulator/load_bios.cpp
+  emulator/load_font.cpp
   emulator/load_cart.cpp
   emulator/render.cpp
   emulator/run_debug.cpp
