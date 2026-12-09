@@ -14,7 +14,7 @@ fetchcontent_declare(
 )
 fetchcontent_makeavailable(SDL3)
 
-add_executable(nova16
+add_executable(nova16-cli
   cli/main.cpp
   assembler/assembler.cpp
   cartridge_creator/cartridge_creator.cpp
@@ -31,10 +31,17 @@ add_executable(nova16
   emulator/st_ld.cpp
   emulator/firmware.cpp
 )
-target_include_directories(nova16 PRIVATE assembler cartridge_creator emulator)
-target_link_libraries(nova16 PRIVATE SDL3::SDL3)
 
-target_compile_options(nova16 PRIVATE
+target_include_directories(
+  nova16-cli PRIVATE
+  assembler
+  cartridge_creator
+  emulator
+)
+
+target_link_libraries(nova16-cli PRIVATE SDL3::SDL3)
+
+target_compile_options(nova16-cli PRIVATE
   -O3
   -march=native
   -flto=auto
@@ -49,7 +56,7 @@ target_compile_options(nova16 PRIVATE
   --param=inline-unit-growth=60
   -DNDEBUG
 )
-target_link_options(nova16 PRIVATE -flto=auto)
+target_link_options(nova16-cli PRIVATE -flto=auto)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
@@ -63,7 +70,7 @@ add_custom_command(
 )
 
 add_custom_target(build_bios ALL DEPENDS "${CMAKE_BINARY_DIR}/bios.bin")
-add_dependencies(nova16 build_bios)
+add_dependencies(nova16-cli build_bios)
 
 # Generated next to the nova16 executable in the build directory.
 add_custom_command(
@@ -83,4 +90,4 @@ add_custom_command(
 )
 
 add_custom_target(build_font ALL DEPENDS "${CMAKE_BINARY_DIR}/fonts.bin")
-add_dependencies(nova16 build_font)
+add_dependencies(nova16-cli build_font)
