@@ -1,3 +1,4 @@
+#include "../opcodes/opcodes.hpp"
 #include "emulator.hpp"
 
 void Emu::cycle() {

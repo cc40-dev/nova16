@@ -1,4 +1,5 @@
 #include "assembler.hpp"
+#include "../opcodes/opcodes.hpp"
 
 #include <cstdint>
 #include <exception>
@@ -35,54 +36,26 @@ static const std::unordered_map<std::string, OperatorInfo> opname_to_info{
   {"ADDI", {0b11011, 1, 0}}, {"JANZ", {0b11100, 1, 0}},
   {"JAZ", {0b11101, 1, 0}},  {"HLT", {0b11110, 0, 0}}};
 
-void syntax_error(std::string snippet) {
-  std::cerr << "Invalid syntax: " << snippet << '\n';
-}
-
-void print_usage(std::string argvzero) {
-  std::cerr << "Usage: \n"
-            << argvzero << " <input_file.asm>\n"
-            << argvzero << " <input_file.asm> -o <output_path>";
-}
-
-int main(int argc, char* argv[]) {
-
-  //  TODO: I know this is ugly code, I will refactor later when needed
-
-  if ((argc != 2) && (argc != 4)) {
-    print_usage(argv[0]);
-    return 1;
-  }
-
-  if (argc == 4 && std::string(argv[2]) != "-o") {
-    print_usage(argv[0]);
-    return 1;
-  }
-
-  std::string input_path = argv[1];
+bool Assembler::validate_input_file_name() {
   if (!input_path.ends_with(".asm")) {
-    std::cerr << "Input file must have .asm extension" << '\n';
-    return 1;
+    return false;
   }
+  return true;
+}
 
-  std::string output_path;
-  if (argc == 2) {
-    output_path = input_path.substr(0, input_path.length() - 4) + ".bin";
-  } else {
-    output_path = std::string(argv[3]);
-  }
+void Assembler::default_output_file() {
+  output_path = input_path.substr(0, input_path.length() - 4) + ".bin";
+}
 
+bool Assembler::collect_lines() {
   std::ifstream input_file(input_path);
   if (!input_file.is_open()) {
-    std::cerr << "Could not open input file: " << input_path << '\n';
-    return 1;
+    error_line = "";
+    error = "Could not open file";
+    return false;
   }
 
-  std::vector<LineData> lines;
-  std::unordered_map<std::string, uint16_t> label_to_addr;
   uint16_t current_addr = 0;
-
-  // first pass: split lines into tokens and determine labels
   std::string line;
   while (std::getline(input_file, line)) {
     LineData ld;
@@ -142,9 +115,9 @@ int main(int argc, char* argv[]) {
         ld.tokens[1], std::ios::binary | std::ios::ate);
 
       if (!include_file.is_open()) {
-        std::cerr << "Could not open include file: " << ld.tokens[1]
-                  << std::endl;
-        return 1;
+        error_line = line;
+        error = "Could not open include file";
+        return false;
       }
 
       std::streamsize size = include_file.tellg();
@@ -157,11 +130,17 @@ int main(int argc, char* argv[]) {
     current_addr += 1;
   }
 
+  return true;
+}
+
+bool Assembler::generate_binary() {
+
   // second pass: assembler machine code
   std::ofstream output_file(output_path, std::ios::binary);
   if (!output_file.is_open()) {
-    std::cerr << "Could not open output file: " << output_path << std::endl;
-    return 1;
+    error = "Could not open file";
+    error_line = "";
+    return false;
   }
 
   uint16_t pc = 0;
@@ -185,8 +164,8 @@ int main(int argc, char* argv[]) {
       uint16_t zero = 0;
       for (int i = 0; i < padding_amount; i++) {
         output_file.write(reinterpret_cast<const char*>(&zero), 2);
-        pc += 1;
       }
+      pc += padding_amount;
       continue;
     } else if (tokens[0] == ".align") {
       int align_amount = std::stoi(tokens[1], nullptr, 0);
@@ -200,8 +179,9 @@ int main(int argc, char* argv[]) {
     } else if (tokens[0] == ".include") {
       std::ifstream include_file(tokens[1], std::ios::binary | std::ios::ate);
       if (!include_file.is_open()) {
-        std::cerr << "Could not open include file: " << tokens[1] << std::endl;
-        return 1;
+        error = "Could not open include file";
+        error_line = ld.line;
+        return false;
       }
       std::streamsize size = include_file.tellg();
       include_file.seekg(0);
@@ -209,16 +189,19 @@ int main(int argc, char* argv[]) {
       pc += (size + 1) / 2;
       continue;
     } else if (!opname_to_info.contains(tokens[0])) {
-      syntax_error(ld.line);
-      return 1;
+      error = "Invalid operator";
+      error_line = ld.line;
+      return false;
     }
     const auto& opinfo = opname_to_info.at(tokens[0]);
     uint16_t instruction = opinfo.opcode << 11;
 
     if (opinfo.immediate_count) {
       if (tokens.size() != 2) {
-        syntax_error(ld.line);
-        return 1;
+        error = "Only one argument expected for operator, a numerical value or "
+                "label.";
+        error_line = ld.line;
+        return false;
       }
 
       // target - (pc + 1) for relative jumps
@@ -246,13 +229,16 @@ int main(int argc, char* argv[]) {
         }
         immediate_int = is_relative ? target - (pc + 1) : target;
       } catch (const std::exception&) {
-        syntax_error(ld.line);
-        return 1;
+        error =
+          "This operator expects a numeric value or label in the assembler";
+        error_line = ld.line;
+        return false;
       }
 
       if (immediate_int > 2047 || immediate_int < -1024) {
-        syntax_error(ld.line);
-        return 1;
+        error = "Number too big/small";
+        error_line = ld.line;
+        return false;
       } else if (immediate_int < 0) {
         instruction |= static_cast<uint16_t>(2048 + immediate_int);
       } else {
@@ -260,13 +246,17 @@ int main(int argc, char* argv[]) {
       }
     } else {
       if (tokens.size() != opinfo.reg_count + 1) {
-        syntax_error(ld.line);
-        return 1;
+        error = "Operator expects " + std::to_string(opinfo.reg_count) +
+                " Registers, recieved " + std::to_string(tokens.size() - 1) +
+                " arguments instead";
+        error_line = ld.line;
+        return false;
       }
       for (int i = 1; i < opinfo.reg_count + 1; i++) {
         if (!regname_to_num.contains(tokens[i])) {
-          syntax_error(ld.line);
-          return 1;
+          error = "Invalid register";
+          error_line = ld.line;
+          return false;
         }
         instruction |= regname_to_num.at(tokens[i])
                        << (3 * (opinfo.reg_count - i));
@@ -277,5 +267,5 @@ int main(int argc, char* argv[]) {
     pc++;
   }
 
-  return 0;
+  return true;
 }

@@ -1,54 +1,27 @@
-#include <array>
-#include <cstdint>
+#include "cartridge_creator.hpp"
+
 #include <cstring>
 #include <fstream>
-#include <iostream>
-#include <string>
-#include <vector>
 
-constexpr std::size_t BANK_WORDS = 16384;
-constexpr std::size_t BANK_BYTES = BANK_WORDS * sizeof(uint16_t);  // 32768
-constexpr std::size_t MAX_BANKS = 65536;
-
-void print_usage(const std::string& argv_zero) {
-  std::cout
-    << "Usage:\n"
-    << argv_zero << " <file1.bin> <file2.bin> .. <file_65536.bin> -o fileout.rom\n"
-    << "Example:\n"
-    << argv_zero << " hello.bin bye.bin meow.bin -o myprogram.rom\n";
-}
-
-int main(int argc, char* argv[]) {
-
+bool CartridgeCreator::create() {
   const std::string tag = "NOVA16_CART";
 
-  int filecount;  // not actually the file count but rather 1 more than it
-  std::string filename;
-  if (argc >= 3 && static_cast<std::string>(argv[argc - 2]) == "-o") {
-    filecount = argc - 2;
-    filename = argv[argc - 1];
-  } else {
-    filecount = argc;
-    filename = "output.rom";
+  if (input_paths.empty()) {
+    error = "No input files given";
+    return false;
   }
-
-  if (filecount < 2) {
-    std::cerr << "No input files given\n";
-    print_usage(argv[0]);
-    return 1;
-  }
-  if (static_cast<std::size_t>(filecount - 1) > MAX_BANKS) {
-    std::cerr << "Max amount of banks in cartridge is " << MAX_BANKS << '\n';
-    return 1;
+  if (input_paths.size() > MAX_BANKS) {
+    error = "Max amount of banks in cartridge is " + std::to_string(MAX_BANKS);
+    return false;
   }
 
   std::vector<std::array<uint16_t, BANK_WORDS>> banks{};
 
-  for (int i = 1; i < filecount; i++) {
-    std::ifstream input_file(argv[i], std::ios::binary);
+  for (const auto& path : input_paths) {
+    std::ifstream input_file(path, std::ios::binary);
     if (!input_file.is_open()) {
-      std::cerr << "Could not open input file: " << argv[i] << '\n';
-      return 1;
+      error = "Could not open input file: " + path;
+      return false;
     }
 
     input_file.seekg(0, std::ios::end);
@@ -56,15 +29,9 @@ int main(int argc, char* argv[]) {
     input_file.seekg(0, std::ios::beg);
 
     if (size < 0 || static_cast<std::size_t>(size) > BANK_BYTES) {
-      std::cerr
-        << "Input file too large ("
-        << size
-        << " bytes, max "
-        << BANK_BYTES
-        << "): "
-        << argv[i]
-        << '\n';
-      return 1;
+      error = "Input file too large (" + std::to_string(size) + " bytes, max " +
+              std::to_string(BANK_BYTES) + "): " + path;
+      return false;
     }
 
     // fill bank with data as far as possible
@@ -72,21 +39,21 @@ int main(int argc, char* argv[]) {
     auto& bank = banks.emplace_back();
     input_file.read(reinterpret_cast<char*>(bank.data()), size);
     if (input_file.gcount() != size) {
-      std::cerr << "Error reading input file: " << argv[i] << '\n';
-      return 1;
+      error = "Error reading input file: " + path;
+      return false;
     }
   }
 
-  std::ofstream out(filename, std::ios::binary | std::ios::trunc);
+  std::ofstream out(output_path, std::ios::binary | std::ios::trunc);
   if (!out.is_open()) {
-    std::cerr << "Could not open output file: " << filename << '\n';
-    return 1;
+    error = "Could not open output file: " + output_path;
+    return false;
   }
 
   // 64 byte header
   std::array<uint8_t, 64> header{};
   // bytes 0 to 15 do tag and padding
-  std::memcpy(header.data(), tag.data(), tag.size());  
+  std::memcpy(header.data(), tag.data(), tag.size());
   // bytes 16 to 19 count the amount of banks
   const uint32_t bank_count = static_cast<uint32_t>(banks.size());
   std::memcpy(header.data() + 16, &bank_count, sizeof(bank_count));
@@ -100,9 +67,9 @@ int main(int argc, char* argv[]) {
 
   out.close();
   if (!out) {
-    std::cerr << "Error writing output file: " << filename << '\n';
-    return 1;
+    error = "Error writing output file: " + output_path;
+    return false;
   }
 
-  return 0;
+  return true;
 }
