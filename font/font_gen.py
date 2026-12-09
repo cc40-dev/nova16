@@ -2,33 +2,73 @@ import array
 import sys
 from pathlib import Path
 
+# Each glyph is 6 rows of 5 pixels, written with a 1-column left margin.
+GLYPH_ROWS = 6
+GLYPH_COLS = 5
+GLYPH_BITS = GLYPH_ROWS * GLYPH_COLS
 
-def file_to_bytearray(file):
-    bits_str = ""
+# The display font table wants 2 words per character:
+#   word 1: 1 flag bit (MSB) + 15 pixel bits (rows 1-3)
+#   word 2: 1 flag bit (MSB) + 15 pixel bits (rows 4-6)
+# The word 1 flag is the tail flag: a '#' in the glyph's left margin column
+# sets it (used by descenders like g, j, p, q, y). The word 2 flag is unused
+# for now and stays 0.
+WORDS_PER_GLYPH = 2
+GLYPHS_PER_BANK = 64
+WORDS_PER_BANK = GLYPHS_PER_BANK * WORDS_PER_GLYPH
+
+
+def file_to_glyphs(file):
+    glyphs = []
+    rows = []
+    has_tail = False
 
     with open(file, "r", encoding="utf-8") as f:
         for line in f:
-            for ch in line:
-                if ch == "#" or ch == ".":
-                    bits_str += ch
+            line = line.rstrip("\n")
+            if not line:
+                continue
 
-    # pad partial byte
-    if len(bits_str) % 8 != 0:
-        bits_str += "." * (8 - len(bits_str) % 8)
+            # has_tail flag
+            if line[0] == "#":
+                has_tail = True
 
-    bytearr = bytearray()
-    byte_count = len(bits_str) // 8
+            # pixels
+            row = "".join(ch for ch in line[1:] if ch == "#" or ch == ".")
+            rows.append(row)
 
-    for i in range(byte_count):
-        byte_str = bits_str[i * 8 : i * 8 + 8]
-        byte = 0
-        for j in range(8):
-            if byte_str[j] == "#":
-                byte = (byte << 1) | 1
-            else:
-                byte = byte << 1
-        bytearr.append(byte)
-    return bytearr
+            if len(rows) == GLYPH_ROWS:
+                glyphs.append((has_tail, rows))
+                rows = []
+                has_tail = False
+
+    return glyphs
+
+
+def glyph_to_words(has_tail, rows):
+    bits = "".join(rows)
+    if len(bits) != GLYPH_BITS:
+        raise ValueError(f"glyph has {len(bits)} bits, expected {GLYPH_BITS}")
+
+    bits = bits.replace("#", "1").replace(".", "0")
+
+    # print_char reads bit 0 as the top-left pixel, so each 15-bit half is
+    # packed least significant bit first.
+    word1 = int(bits[:15][::-1], 2)
+    word2 = int(bits[15:][::-1], 2)
+
+    # word 1 MSB is the tail flag; word 2 MSB is unused and stays 0.
+    if has_tail:
+        word1 |= 1 << 15
+
+    return [word1, word2]
+
+
+def file_to_words(file):
+    words = []
+    for has_tail, glyph in file_to_glyphs(file):
+        words.extend(glyph_to_words(has_tail, glyph))
+    return words
 
 
 # output file
@@ -49,42 +89,28 @@ bank2_othersymbols_file = Path(__file__).resolve().parent / "bank2_othersymbols.
 empty_char_file = Path(__file__).resolve().parent / "empty_char.txt"
 
 
-bank1_nums = file_to_bytearray(bank1_nums_file)
-bank1_alphabet = file_to_bytearray(bank1_alphabet_file)
-bank1_symbols = file_to_bytearray(bank1_symbols_file)
+def build_bank(files):
+    # every bank starts with the empty character at slot 0
+    words = file_to_words(empty_char_file)
+    for file in files:
+        words.extend(file_to_words(file))
 
-bank2_numsymbols = file_to_bytearray(bank2_numsymbols_file)
-bank2_alphabet = file_to_bytearray(bank2_alphabet_file)
-bank2_othersymbols = file_to_bytearray(bank2_othersymbols_file)
+    # pad the rest of the bank with empty characters
+    while len(words) < WORDS_PER_BANK:
+        words.extend(file_to_words(empty_char_file))
 
-empty_char = file_to_bytearray(empty_char_file)
+    return words[:WORDS_PER_BANK]
 
-output_bytearr = bytearray()
 
-# bank 1
-output_bytearr.extend(empty_char)
-output_bytearr.extend(bank1_nums)
-output_bytearr.extend(bank1_alphabet)
-output_bytearr.extend(bank1_symbols)
+bank1 = build_bank([bank1_nums_file, bank1_alphabet_file, bank1_symbols_file])
+bank2 = build_bank(
+    [bank2_numsymbols_file, bank2_alphabet_file, bank2_othersymbols_file]
+)
 
-padding = 64 - (len(output_bytearr) // 4)
+output_words = bank1 + bank2
+assert len(output_words) == 256
 
-output_bytearr.extend(empty_char * padding)
-
-# bank 2
-output_bytearr.extend(empty_char)
-output_bytearr.extend(bank2_numsymbols)
-output_bytearr.extend(bank2_alphabet)
-output_bytearr.extend(bank2_othersymbols)
-
-# same amount of padding
-output_bytearr.extend(empty_char * padding)
-
-print(len(output_bytearr))
-assert len(output_bytearr) == 512
-
-output = array.array("H", output_bytearr)
-output.byteswap()
+output = array.array("H", output_words)
 
 with open(output_file_path, "wb") as f:
     output.tofile(f)
