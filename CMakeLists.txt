@@ -14,13 +14,12 @@ fetchcontent_declare(
 )
 fetchcontent_makeavailable(SDL3)
 
-add_executable(assembler assembler/assembler.cpp)
-target_include_directories(assembler PRIVATE assembler)
-
-add_executable(emulator
+add_executable(nova16
+  cli/main.cpp
+  assembler/assembler.cpp
+  cartridge_creator/cartridge_creator.cpp
   emulator/audio.cpp
   emulator/cycle.cpp
-  emulator/emulator.cpp
   emulator/init.cpp
   emulator/input.cpp
   emulator/jump_hle.cpp
@@ -32,15 +31,14 @@ add_executable(emulator
   emulator/st_ld.cpp
   emulator/firmware.cpp
 )
-target_include_directories(emulator PRIVATE emulator)
-target_link_libraries(emulator PRIVATE SDL3::SDL3)
+target_include_directories(nova16 PRIVATE assembler cartridge_creator emulator)
+target_link_libraries(nova16 PRIVATE SDL3::SDL3)
 
-target_compile_options(emulator PRIVATE
+target_compile_options(nova16 PRIVATE
   -O3
   -march=native
   -flto=auto
   -fno-plt
-  -fno-exceptions
   -fno-rtti
   -funroll-loops
   -falign-functions=32
@@ -51,12 +49,11 @@ target_compile_options(emulator PRIVATE
   --param=inline-unit-growth=60
   -DNDEBUG
 )
-target_link_options(emulator PRIVATE -flto=auto)
-
-add_executable(cartridge_creator cartridge_creator/cartridge_creator.cpp)
+target_link_options(nova16 PRIVATE -flto=auto)
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 
+# Generated next to the nova16 executable in the build directory.
 add_custom_command(
   OUTPUT "${CMAKE_BINARY_DIR}/bios.bin"
   COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/system/bios_gen.py"
@@ -66,4 +63,24 @@ add_custom_command(
 )
 
 add_custom_target(build_bios ALL DEPENDS "${CMAKE_BINARY_DIR}/bios.bin")
-add_dependencies(emulator build_bios)
+add_dependencies(nova16 build_bios)
+
+# Generated next to the nova16 executable in the build directory.
+add_custom_command(
+  OUTPUT "${CMAKE_BINARY_DIR}/fonts.bin"
+  COMMAND ${Python3_EXECUTABLE} "${CMAKE_SOURCE_DIR}/font/font_gen.py"
+          "${CMAKE_BINARY_DIR}/fonts.bin"
+  DEPENDS
+    "${CMAKE_SOURCE_DIR}/font/font_gen.py"
+    "${CMAKE_SOURCE_DIR}/font/nums.txt"
+    "${CMAKE_SOURCE_DIR}/font/lower_letters.txt"
+    "${CMAKE_SOURCE_DIR}/font/bank1_symbols.txt"
+    "${CMAKE_SOURCE_DIR}/font/bank2_numsymbols.txt"
+    "${CMAKE_SOURCE_DIR}/font/upper_letters.txt"
+    "${CMAKE_SOURCE_DIR}/font/bank2_othersymbols.txt"
+    "${CMAKE_SOURCE_DIR}/font/empty_char.txt"
+  COMMENT "Generating Fonts"
+)
+
+add_custom_target(build_font ALL DEPENDS "${CMAKE_BINARY_DIR}/fonts.bin")
+add_dependencies(nova16 build_font)
