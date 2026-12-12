@@ -7,7 +7,7 @@ Further documentation is in the docs directory (currently messy)
 
 ## Demos
 
-![emulator running spinning cube](./images/nova16_spinning_cube.mp4)
+https://github.com/user-attachments/assets/a667427e-007a-4d8c-81ec-12a54855d183
 
 ## Operators, Registers, and Instructions
 
