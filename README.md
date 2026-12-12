@@ -1,33 +1,13 @@
-# ToBeNamed
+# Nova16
 
-ToBeNamed is a fully custom 16 bit computer architecture with its own
-assembly language.
+Nova16 is a fully custom 16 bit computer architecture with its own
+assembly language, memory mappings, BIOS, and emulator.
 
-For proper documentation on the architecture details, go to the docs directory
-in the repo, primarily the "MANUAL".It contains details about the architecture.
-This README.md is meant to be an overview of what this repo contains and
-a front page for demos.
+Further documentation is in the docs directory (currently messy)
 
-## This repo is WIP
+## Demos
 
-Checklist to release:
-
-- Custom ISA (complete)
-- Assembler (complete)
-- Labels and raw data insertion features for assembler (complete)
-- Immediate BIOS (complete)
-- Cartridge Creator (complete)
-- Emulator LLE (complete)
-- Emulator HLE
-- Add display, audio, and other I/O to emulator
-
-- Simple demo
-
-Post release:
-
-- Finish nonimm BIOS full implementation
-- Make in logisim maybe
-- Finish custom_lang maybe
+![emulator running spinning cube](./images/nova16_spinning_cube.gif)
 
 ## Operators, Registers, and Instructions
 
@@ -58,7 +38,7 @@ Each instruction takes in one of 4 formats:
 | Operators | Opcode | Description                  | Format |
 | --------- | ------ | ---------------------------- | ------ |
 | NOP       | 00000  | Do nothing                   | oponly |
-| JMP       | 00001  | Jump, relative and signed    | imm    |
+| JMP       | 00001  | Jmp, relative and signed     | imm    |
 | JZ        | 00010  | JMP only if index is zero    | imm    |
 | JC        | 00011  | JMP only if carry flag true  | imm    |
 | JL        | 00100  | Jump and link, relative      | imm    |
@@ -74,6 +54,7 @@ Each instruction takes in one of 4 formats:
 | LDR       | 01110  | load addr in reg2 to reg1    | binop  |
 | CLR       | 01111  | clear chosen register to 0   | unop   |
 | INC       | 10000  | increment index by signed    | imm    |
+| NOP       | 10001  | Do nothing (gap)             | oponly |
 | ADD       | 10010  | A = reg1 + reg2              | binop  |
 | SUB       | 10011  | A = reg1 - reg2              | binop  |
 | AND       | 10100  | A = reg1 AND reg2            | binop  |
@@ -87,10 +68,11 @@ Each instruction takes in one of 4 formats:
 | JANZ      | 11100  | JMP if A != 0                | imm    |
 | JAZ       | 11101  | JMP if A == 0                | imm    |
 | HLT       | 11110  | stop clock, stop everything  | oponly |
+| NOP       | 11111  | Do nothing (gap)             | oponly |
 
 ## Memory Mappings
 
-### Immediate Addressable
+### Immediate Addressable (0x0000 - 0x07ff)
 
 #### Input (all external factors, not just user input)
 
@@ -108,6 +90,8 @@ Each instruction takes in one of 4 formats:
 
 - 0x000a : Random number (used for randomness)
 
+- 0x000b - 0x000f : Unused for future use
+
 #### Bank Switching
 
 - 0x001a : Cartridge bank switching
@@ -123,6 +107,8 @@ Each instruction takes in one of 4 formats:
 - 0x001e - 0x0031 : 4 wavetable audio channels, read audio docs for more info
 
 - 0x0032 - 0x0069 : 4 FM synthesis channels, read audio docs for more info
+
+- 0x0070 - 0x007f : Unused for future use
 
 #### BIOS
 
@@ -149,7 +135,7 @@ Each instruction takes in one of 4 formats:
 
 - 0x0441 - 0x07ff : Free to use memory, use this to store variables
 
-### Non Immediate Addressable
+### Non Immediate Addressable (0x0800 - 0xffff)
 
 - 0x0800 - 0x47ff : Cartridge, can be banked
 
