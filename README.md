@@ -1,4 +1,4 @@
-#Nova16
+# Nova16
 
 Nova16 is a fully custom 16 bit computer architecture with its own
 assembly language, memory mappings, BIOS, and emulator.
