@@ -60,6 +60,15 @@ packaged together using the cartridge creator.
 # (n is at most 65536, number doesn't need to be in file name)
 ```
 
+## Planned
+
+- Add audio
+- Add downloadable release builds
+- Add UI to make this more accessible
+- Add Windows support
+- Add better testing system
+- Switch from yxz to xyz coordinate system
+
 ## Operators, Registers, and Instructions
 
 ### Registers
