@@ -7,7 +7,7 @@ Further documentation is in the docs directory (currently messy)
 
 ## Demos
 
-https://github.com/user-attachments/assets/a667427e-007a-4d8c-81ec-12a54855d183
+https://github.com/user-attachments/assets/4a33b0f0-63f3-49a9-8302-bf86adabf544
 
 ## How to install/build
 
