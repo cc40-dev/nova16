@@ -1,4 +1,4 @@
-# Nova16
+#Nova16
 
 Nova16 is a fully custom 16 bit computer architecture with its own
 assembly language, memory mappings, BIOS, and emulator.
@@ -8,6 +8,57 @@ Further documentation is in the docs directory (currently messy)
 ## Demos
 
 https://github.com/user-attachments/assets/a667427e-007a-4d8c-81ec-12a54855d183
+
+## How to install/build
+
+### Prerequisites
+
+- C++ compiler (either g++ or clang++)
+
+- Python 3
+
+- CMake 3.24 or newer
+
+- SDL3 (fetched automatically by CMake)
+
+### Linux/macOS
+
+```sh
+git clone https://github.com/cc40-dev/nova-16.git
+cd nova-16
+cmake -B build && cmake --build build -j
+```
+
+### Windows
+
+No current support, planned for future
+
+## Usage
+
+### Emulation
+
+The emulator runs .rom files, which for nova16 are several assembled .bin files
+packaged together with the cartridge creator (accessible via CLI).
+
+Run a .rom file using:
+
+```sh
+./build/nova16-cli emulate <input.rom> [-d]
+```
+
+### Creating programs
+
+Programs are written in the nova16 assembly language, assembled, and then
+packaged together using the cartridge creator.
+
+```sh
+# to use the assembler
+./build/nova16-cli assemble <input.asm> [-o output.bin]
+
+# to use the cartridge creator
+./build/nova16-cli cartbuild <input_1.bin ... input_n.bin> [-o output.rom]
+# (n is at most 65536, number doesn't need to be in file name)
+```
 
 ## Operators, Registers, and Instructions
 
