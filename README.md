@@ -3,8 +3,6 @@
 Nova16 is a fully custom 16 bit computer architecture with its own
 assembly language, memory mappings, BIOS, and emulator.
 
-Further documentation is in the docs directory (currently messy)
-
 ## Demos
 
 https://github.com/user-attachments/assets/13e49769-b320-472f-a1f7-a19844dfc8f8
