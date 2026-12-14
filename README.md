@@ -1,6 +1,6 @@
 # Nova16
 
-Nova16 is a fully custom 16 bit computer architecture with its own
+Nova16 is a fully custom 16 bit homebrew computer with its own
 assembly language, memory mappings, BIOS, and emulator.
 
 ## Demos
