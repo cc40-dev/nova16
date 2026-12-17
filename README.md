@@ -1,13 +1,13 @@
 # Nova16
 
-Nova16 is a fully custom 16 bit computer architecture with its own
-assembly language, memory mappings, BIOS, and emulator.
+## Note: break for exam season, wish me luck
 
-Further documentation is in the docs directory (currently messy)
+Nova16 is a fully custom 16 bit homebrew computer with its own
+assembly language, memory mappings, BIOS, and emulator.
 
 ## Demos
 
-https://github.com/user-attachments/assets/a667427e-007a-4d8c-81ec-12a54855d183
+https://github.com/user-attachments/assets/13e49769-b320-472f-a1f7-a19844dfc8f8
 
 ## How to install/build
 
