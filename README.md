@@ -1,7 +1,5 @@
 # Nova16
 
-## Note: break for exam season, wish me luck
-
 Nova16 is a fully custom 16 bit homebrew computer with its own
 assembly language, memory mappings, BIOS, and emulator.
 
