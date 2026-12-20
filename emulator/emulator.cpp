@@ -3,9 +3,6 @@
 #include <cstring>
 #include <iostream>
 #include <sys/types.h>
-// #include <fstream>
-// #include <filesystem>
-// #include <string>
 
 void display_flags(std::string argvzero) {
   std::cerr << "Usage: " << argvzero << " <input_file.rom> -flags\n"
@@ -14,8 +11,7 @@ void display_flags(std::string argvzero) {
             << "-d\tRun cartridge debug\n";
 }
 
-
-int main(int argc, char *argv[]) {
+int main(int argc, char* argv[]) {
 
   // TODO: get args better
 
@@ -51,13 +47,13 @@ int main(int argc, char *argv[]) {
     return 1;
   }
 
-  switch(mode){
-    case 0:
-      computer.run_normal();
-      break;
-    case 1:
-      computer.run_debug();
-      break;
+  switch (mode) {
+  case 0:
+    computer.run_normal();
+    break;
+  case 1:
+    computer.run_debug();
+    break;
   }
 
   return 0;

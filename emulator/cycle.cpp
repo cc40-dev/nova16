@@ -14,8 +14,7 @@ void Emu::cycle() {
   // arithmetic shift 5 right this sign extends 11 bit to 16 bit
   int16_t signed_immediate = static_cast<int16_t>(immediate << 5) >> 5;
 
-  //  TODO: Add HLE for jumps (intercept bios func jumps)
-  //  TODO: Add audio and visual output
+  //  TODO: Add audio
   switch (op) {
   case Op::NOP:
     break;
