@@ -3,6 +3,7 @@
 #include "SDL3/SDL_video.h"
 #include <SDL3/SDL.h>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <memory>
 #include <string>
@@ -40,13 +41,12 @@ struct Random {
   uint32_t state = 1;
 
   void seed(uint32_t s) {
-    // xorshift must never have an all-zero state, so fall back to a non-zero
-    // constant (just an arbitrary odd number)
+    // go to defaulty seed if 0
     state = s == 0 ? 0x6d2b79f5u : s;
   }
 
   uint16_t next() {
-    // xorshift32: fast and keeps its state in this struct
+    // xorshift32
     state ^= state << 13;
     state ^= state >> 17;
     state ^= state << 5;
@@ -63,8 +63,6 @@ struct Emu {
   std::array<uint16_t, 8> registers;
   Random random;
   std::vector<std::array<uint16_t, CART_SIZE>> cartridge;
-  bool sfx_written; // used to check if a value was stored to the sfx area for
-                    // audio recently
 
   // graphics
   std::unique_ptr<SDL_Window, SdlWindowDeleter> window;
@@ -77,7 +75,7 @@ struct Emu {
   uint16_t program_counter = 0x0800; // cartridge starts at 0x0800
   bool clock = true; // decides if the computer is running or not
 
-  bool carry = false; // carry flag
+  bool carry = false;
 
   bool init();
   bool load_bios();
@@ -100,6 +98,73 @@ struct Emu {
 
   void run_normal();
   void run_debug();
+
+  // the core for audio reads this portion
+  std::atomic<bool> sfx_written;
+  std::atomic<uint64_t> audio_write_counter;
+  std::array<std::atomic<uint16_t>, 77> audio_memory;
+};
+
+namespace EnvStage {
+// used in AudioCore::FmSynthChannel::FmOperator struct
+enum : int { OFF, ATK, DEC, SST, RLS };
+} // namespace EnvStage
+
+struct AudioCore {
+  // "AudioCore", because only the Audio Core does this stuff, get it?
+  // ahhahhhakjslhdlkjhf im so funny (no im not)
+
+  const Emu& emu;
+  std::array<uint16_t, 77> emu_memory;
+  uint64_t last_write_count = 0;
+
+  AudioCore(const Emu& emu) : emu(emu) {};
+
+  struct WvTblSynthChannel {
+    std::array<float, 16> wavetable{};
+    double volume = 0.0;
+    double freq = 0.0;
+    double smoothness = 0.0;
+
+    // where in the wavetable it left off
+    double phase = 0.0;
+  };
+
+  struct FmSynthChannel {
+    struct FmOperator {
+      // everything from emu memory
+      double freq_mult = 0.5;
+      double detune = 0.0;
+      double volume = 0.0;
+      double atk = 0.0;
+      double dec = 0.0;
+      double sst = 0.0;
+      double rls = 0.0;
+      bool key_on = false;
+
+      double phase = 0.0;     // where in the sine wave it left off
+      double env_level = 0.0; // volume modifier from atk/dec/sst/rls
+      int env_stage = EnvStage::OFF;
+    };
+
+    std::array<FmOperator, 4> operators{};
+
+    double feedback = 0.0; // only for operator 4
+    double last = 0.0;     // only for operator 4
+
+    double octave = 0.0;
+    double freq = 0.0;
+    int alg = 0;
+    double volume = 0.0;
+  };
+
+  std::array<WvTblSynthChannel, 4> wvtbl_synth;
+  std::array<FmSynthChannel, 4> fm_synth;
+
+  void read_emu(); // read from emulator core
+  void decode();   // decode after reading
+
+  void run();
 };
 
 namespace Reg {
