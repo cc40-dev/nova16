@@ -13,8 +13,10 @@
                         4 bits frequency multiplier (0 is 0.5)
                         3 bits detune
                         7 bits volume
+                        1 bit key on
                       Word 2:
-                        5 bit attack and 5 bit decay
+                        5 bit attack
+                        5 bit decay
                       Word 3:
                         4 bit sustain
                         4 bit release
