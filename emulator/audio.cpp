@@ -24,3 +24,11 @@ void AudioCore::read_emu() {
     }
   }
 }
+
+void AudioCore::decode() {
+  // sfx
+  sfx.written = emu.sfx_written;
+  sfx.pitch = emu_memory[0] >> 10;
+  sfx.id = emu_memory[0] & 0b000000111111 >> 4;
+  sfx.volume = emu_memory[0] & 0b1111;
+}
