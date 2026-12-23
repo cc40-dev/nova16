@@ -60,12 +60,14 @@ packaged together using the cartridge creator.
 
 ## Planned
 
-- Add audio
+- Add audio (WIP)
 - Add downloadable release builds
 - Add UI to make this more accessible
 - Add Windows support
 - Add better testing system
 - Switch from yxz to xyz coordinate system
+- Implement in logisim or verilog
+- Create custom compiled language
 
 ## Operators, Registers, and Instructions
 
@@ -202,3 +204,43 @@ Each instruction takes in one of 4 formats:
 - 0x6800 - 0xa000 : Non immediate free to use memory
 
 - 0xb000 - 0xffff : Display, can be banked
+
+## Firmware Functions
+
+Using functions, is usually done by JR or JLR, where the function will then either jump somewhere else or put a RET at the end.
+
+To get the addr to JLR/JR to firmware func, LD from 0x0308 + function number from the table below.
+
+Use JLR for these unless specified otherwise.
+
+| #   | Function               | Description                                                    | Parameters                                                                                                               | Returns                    |
+| --- | ---------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| 1   | bswitch                | switch cartridge bank and return                               | bank_num: target bank                                                                                                    | N/A                        |
+| 2   | bswitch_to             | bswitch and jump, use JR instead of JLR                        | bank_num, dest                                                                                                           | N/A                        |
+| 3   | bswitch_dyn            | bswitch and jump to dest stored in addr, use JR instead of JLR | bank_num, addr                                                                                                           | N/A                        |
+| 4   | disp_goto_xy           | get addr to display coord and switch disp bank accordingly     | y_position, x_position                                                                                                   | A = addr                   |
+| 5   | fill_display           |                                                                | color                                                                                                                    | N/A                        |
+| 6   | render_pixel           | render one pixel                                               | y_position, x_position, color                                                                                            | N/A                        |
+| 7   | render_hori_line       | render horizontal line and wraps up to display bank end        | y_position, x_position, color, length                                                                                    | N/A                        |
+| 8   | render_hori_given_addr | render_hori_line but with pre computed addr                    | addr, color, length                                                                                                      | N/A                        |
+| 9   | render_line            | use bresenhams line algorithm to render a line                 | y1_position, x1_position, color, y2_position, x2_position                                                                | N/A                        |
+| 10  | render_tri             | render a tri, several modes                                    | y1_position, x1_position, color, y2_position, x2_position, y3_position, x3_position, mode (0 hollow, 1 full, 2 dithered) | N/A                        |
+| 11  | render_rect            |                                                                | y_position, x_position, color, y_size, x_size, mode (0 hollow, 1 full, 2 dithered)                                       | N/A                        |
+| 12  | render_circle          |                                                                | y_position, x_position, color, radius, mode (0 hollow, 1 full, 2 dithered)                                               | N/A                        |
+| 13  | render_sprite          | render sprite with transparency key 0xF81F                     | y_position, x_position, pointer: sprite address, width, height                                                           | N/A                        |
+| 14  | print_char             |                                                                | y_position, x_position, color, character                                                                                 | N/A                        |
+| 15  | print_str              | no newline support                                             | y_position, x_position, color, string_addr, string_length                                                                | N/A                        |
+| 16  | print_fancy            | has newline support                                            |                                                                                                                          | N/A                        |
+| 17  | int_to_str             | int to base 10 formatted str                                   | num, signed (bool)                                                                                                       | length, characters         |
+| 18  | hex_to_str             | int to base 16 formatte str                                    | num                                                                                                                      | characters                 |
+| 19  | point3d_to_point2d     | 3d to 2d coord on display                                      | y, x, z                                                                                                                  | y, x, behind_camera (bool) |
+| 20  | point3d_rot            | rotate 3d point                                                | y, x, z, yaw, pitch, roll                                                                                                | y, x, z                    |
+| 21  | div_mod                | division and modulo                                            | numerator, denominator                                                                                                   | quotient, modulo           |
+| 22  | sin_fancy              | returns fixed point sine, any angle arbitrary                  | angle                                                                                                                    | value                      |
+| 23  | cos_fancy              | returns fixed point cosine, any angle arbitrary                | angle                                                                                                                    | value                      |
+| 24  | tan_fancy              | returns fixed point tangent, any angle arbitrary               | angle                                                                                                                    | value                      |
+| 25  | asin                   | approximation, input 8.8                                       | value                                                                                                                    | angle                      |
+| 26  | acos                   | approximation, input 8.8                                       | value                                                                                                                    | angle                      |
+| 27  | atan                   | approximation, input 8.8                                       | value                                                                                                                    | angle                      |
+| 28  | mem_copy               | copy memory                                                    | origin_pointer, destination_pointer, size                                                                                | N/A                        |
+| 29  | mem_fill               | fill memory with a value                                       | value, destination_pointer, size                                                                                         | N/A                        |
