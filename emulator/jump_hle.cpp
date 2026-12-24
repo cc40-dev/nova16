@@ -60,7 +60,7 @@ void Emu::jump(uint16_t addr) {
     Firmware::bswitch(*this);
     emu_return();
     break;
-  case 0x4803: // bswitch_to
+  case 0x4803:
     Firmware::bswitch_to(*this);
     break;
   case 0x4806:

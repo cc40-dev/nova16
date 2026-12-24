@@ -73,7 +73,7 @@ struct Emu {
 
   std::vector<uint16_t> returns;
   uint16_t program_counter = 0x0800; // cartridge starts at 0x0800
-  bool clock = true; // decides if the computer is running or not
+  std::atomic<bool> clock = true; // decides if the computer is running or not
 
   bool carry = false;
 
@@ -120,6 +120,14 @@ struct AudioCore {
 
   AudioCore(const Emu& emu) : emu(emu) {};
 
+  struct SfxChannel {
+    uint16_t id;
+    double volume;
+    double pitch;
+    bool written;
+    bool phase;
+  };
+
   struct WvTblSynthChannel {
     std::array<float, 16> wavetable{};
     double volume = 0.0;
@@ -158,6 +166,7 @@ struct AudioCore {
     double volume = 0.0;
   };
 
+  SfxChannel sfx;
   std::array<WvTblSynthChannel, 4> wvtbl_synth;
   std::array<FmSynthChannel, 4> fm_synth;
 
