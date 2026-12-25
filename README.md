@@ -60,12 +60,15 @@ packaged together using the cartridge creator.
 
 ## Planned
 
+In order of priority
+
 - Add audio (WIP)
 - Add downloadable release builds
 - Add UI to make this more accessible
 - Add Windows support
 - Add better testing system
 - Switch from yxz to xyz coordinate system
+- Add programmers guide in docs
 - Implement in logisim or verilog
 - Create custom compiled language
 
@@ -95,40 +98,40 @@ Each instruction takes in one of 4 formats:
 
 ### Operators
 
-| Operators | Opcode | Description                  | Format |
-| --------- | ------ | ---------------------------- | ------ |
-| NOP       | 00000  | Do nothing                   | oponly |
-| JMP       | 00001  | Jmp, relative and signed     | imm    |
-| JZ        | 00010  | JMP only if index is zero    | imm    |
-| JC        | 00011  | JMP only if carry flag true  | imm    |
-| JL        | 00100  | Jump and link, relative      | imm    |
-| RET       | 00101  | Return to link               | oponly |
-| JLR       | 00110  | JL but uses address in reg   | unop   |
-| JR        | 00111  | JLR but no link              | unop   |
-| MV        | 01000  | copy data in reg1 to reg2    | binop  |
-| SWP       | 01001  | swap reg1 and reg2 data      | binop  |
-| CMP       | 01010  | if reg1 < reg2, carry        | binop  |
-| ST        | 01011  | store A in immediate address | imm    |
-| LD        | 01100  | load contents of addr to A   | imm    |
-| STR       | 01101  | store reg1 to addr in reg2   | binop  |
-| LDR       | 01110  | load addr in reg2 to reg1    | binop  |
-| CLR       | 01111  | clear chosen register to 0   | unop   |
-| INC       | 10000  | increment index by signed    | imm    |
-| NOP       | 10001  | Do nothing (gap)             | oponly |
-| ADD       | 10010  | A = reg1 + reg2              | binop  |
-| SUB       | 10011  | A = reg1 - reg2              | binop  |
-| AND       | 10100  | A = reg1 AND reg2            | binop  |
-| OR        | 10101  | A = reg1 OR reg2             | binop  |
-| XOR       | 10110  | A = reg1 XOR reg2            | binop  |
-| NOT       | 10111  | A = not reg1                 | unop   |
-| SHL       | 11000  | shift A left by imm, logical | imm    |
-| SHR       | 11001  | SHL but right side           | imm    |
-| MUL       | 11010  | A = reg1 * reg2              | binop  |
-| ADDI      | 11011  | A += imm (signed)            | imm    |
-| JANZ      | 11100  | JMP if A != 0                | imm    |
-| JAZ       | 11101  | JMP if A == 0                | imm    |
-| HLT       | 11110  | stop clock, stop everything  | oponly |
-| NOP       | 11111  | Do nothing (gap)             | oponly |
+| Operators | Opcode | Description                                          | Format |
+| --------- | ------ | -------------------------------------------------- | ------ |
+| NOP       | 00000  | Do nothing                                           | oponly |
+| JMP       | 00001  | Jmp, relative and signed                             | imm    |
+| JZ        | 00010  | JMP only if index is zero                            | imm    |
+| JC        | 00011  | JMP only if carry flag true                          | imm    |
+| JL        | 00100  | Jump and link, relative                              | imm    |
+| RET       | 00101  | Return to link                                       | oponly |
+| JLR       | 00110  | JL but uses address in reg                           | unop   |
+| JR        | 00111  | JLR but no link                                      | unop   |
+| MV        | 01000  | copy data in reg1 to reg2                            | binop  |
+| SWP       | 01001  | swap reg1 and reg2 data                              | binop  |
+| CMP       | 01010  | if reg1 < reg2, carry                                | binop  |
+| ST        | 01011  | store A in immediate address                         | imm    |
+| LD        | 01100  | load contents of addr to A                           | imm    |
+| STR       | 01101  | store reg1 to addr in reg2                           | binop  |
+| LDR       | 01110  | load addr in reg2 to reg1                            | binop  |
+| CLR       | 01111  | clear chosen register to 0                           | unop   |
+| INC       | 10000  | increment index by signed                            | imm    |
+| NOP       | 10001  | Do nothing (gap)                                     | oponly |
+| ADD       | 10010  | A = reg1 + reg2                                      | binop  |
+| SUB       | 10011  | A = reg1 - reg2                                      | binop  |
+| AND       | 10100  | A = reg1 AND reg2                                    | binop  |
+| OR        | 10101  | A = reg1 OR reg2                                     | binop  |
+| XOR       | 10110  | A = reg1 XOR reg2                                    | binop  |
+| NOT       | 10111  | A = not reg1                                         | unop   |
+| SHL       | 11000  | shift A left by imm, logical, only reads last 5 bits | imm    |
+| SHR       | 11001  | SHL but right side                                   | imm    |
+| MUL       | 11010  | A = reg1 * reg2                                      | binop  |
+| ADDI      | 11011  | A += imm (signed)                                    | imm    |
+| JANZ      | 11100  | JMP if A != 0                                        | imm    |
+| JAZ       | 11101  | JMP if A == 0                                        | imm    |
+| HLT       | 11110  | stop clock, stop everything                          | oponly |
+| NOP       | 11111  | Do nothing (gap)                                     | oponly |
 
 ## Memory Mappings
 

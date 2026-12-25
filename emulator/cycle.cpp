@@ -95,21 +95,10 @@ void Emu::cycle() {
     registers[Reg::A] = ~registers[reg];
     break;
   case Op::SHL:
-    if (immediate <= 16) [[likely]] {
-      // use [[likely]] so that theres not too much lag from branching
-      // its most likely the machine code being ran is using shifts for actual
-      // shifting
-      registers[Reg::A] <<= immediate;
-    } else {
-      registers[Reg::A] = 0;
-    }
+    registers[Reg::A] <<= (immediate & 0b11111);
     break;
   case Op::SHR:
-    if (immediate <= 16) [[likely]] {
-      registers[Reg::A] >>= immediate;
-    } else {
-      registers[Reg::A] = 0;
-    }
+    registers[Reg::A] >>= (immediate & 0b11111);
     break;
   case Op::MUL:
     __builtin_mul_overflow(
