@@ -65,10 +65,5 @@ void Emu::store(uint16_t value, uint16_t addr) {
     }
     return;
   }
-
-  if (addr == MemPositions::SfxTrigger) {
-    sfx_written = true;
-  }
-
   memory[addr] = value;
 }

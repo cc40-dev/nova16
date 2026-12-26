@@ -1,9 +1,6 @@
-0x001d          | Sound effect trigger, writing to this plays a sound effect
-                  first 6 bits are pitch, and speed, next 6 are sound id,
-                  then 4 for volume
-
 0x001e - 0x0031 | 4 wavetable audio channels of 5 words each:
                   4 words for 4 bit depth wavetable with 16 steps
+                    most significant 4 bit slice and word to least significant
                   1 word split between 8 bit pitch, 4 bit volume, and 4 bit
                   softness (that is in order of bits)
 
@@ -24,8 +21,7 @@
                       operator 1 is the last one that is connected to final sound
                     2 words for controlling how these interact
                       Word 1:
-                        3 bit octave selection
-                        11 bit frequency within that octave
+                        14 bit frequency
                       Word 2:
                         3 bit algorithm
                         4 bit global channel volume

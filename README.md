@@ -99,7 +99,7 @@ Each instruction takes in one of 4 formats:
 ### Operators
 
 | Operators | Opcode | Description                                          | Format |
-| --------- | ------ | -------------------------------------------------- | ------ |
+| --------- | ------ | ---------------------------------------------------- | ------ |
 | NOP       | 00000  | Do nothing                                           | oponly |
 | JMP       | 00001  | Jmp, relative and signed                             | imm    |
 | JZ        | 00010  | JMP only if index is zero                            | imm    |
@@ -164,8 +164,6 @@ Each instruction takes in one of 4 formats:
 - 0x001c : Font bank switching
 
 #### Output
-
-- 0x001d : Sound effect trigger, read audio docs for more info
 
 - 0x001e - 0x0031 : 4 wavetable audio channels, read audio docs for more info
 

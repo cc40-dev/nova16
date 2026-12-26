@@ -100,9 +100,8 @@ struct Emu {
   void run_debug();
 
   // the core for audio reads this portion
-  std::atomic<bool> sfx_written;
   std::atomic<uint64_t> audio_write_counter;
-  std::array<std::atomic<uint16_t>, 77> audio_memory;
+  std::array<std::atomic<uint16_t>, 76> audio_memory;
 };
 
 namespace EnvStage {
@@ -119,14 +118,6 @@ struct AudioCore {
   uint64_t last_write_count = 0;
 
   AudioCore(const Emu& emu) : emu(emu) {};
-
-  struct SfxChannel {
-    uint16_t id;
-    double volume;
-    double pitch;
-    bool written;
-    bool phase;
-  };
 
   struct WvTblSynthChannel {
     std::array<float, 16> wavetable{};
@@ -160,13 +151,11 @@ struct AudioCore {
     double feedback = 0.0; // only for operator 4
     double last = 0.0;     // only for operator 4
 
-    double octave = 0.0;
     double freq = 0.0;
     int alg = 0;
     double volume = 0.0;
   };
 
-  SfxChannel sfx;
   std::array<WvTblSynthChannel, 4> wvtbl_synth;
   std::array<FmSynthChannel, 4> fm_synth;
 
@@ -193,7 +182,6 @@ enum : uint16_t {
   CartBswitch = 0x001a,
   DispBswitch = 0x001b,
   FontBswitch = 0x001c,
-  SfxTrigger = 0x001d,
   WaveTableAudio = 0x001e,
   FmSynthAudio = 0x0032,
   ReciprocalTable = 0x0080,
