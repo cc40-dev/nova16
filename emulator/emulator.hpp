@@ -1,5 +1,6 @@
 #pragma once
 
+#include "SDL3/SDL_audio.h"
 #include "SDL3/SDL_video.h"
 #include <SDL3/SDL.h>
 #include <array>
@@ -33,6 +34,14 @@ struct SdlTextureDeleter {
   void operator()(SDL_Texture* texture) const noexcept {
     if (texture) {
       SDL_DestroyTexture(texture);
+    }
+  }
+};
+
+struct SdlAudioStreamDeleter {
+  void operator()(SDL_AudioStream* audio_stream) const noexcept {
+    if (audio_stream) {
+      SDL_DestroyAudioStream(audio_stream);
     }
   }
 };
