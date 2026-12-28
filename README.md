@@ -42,6 +42,7 @@ Run a .rom file using:
 
 ```sh
 ./build/nova16-cli emulate <input.rom> [-d]
+# -d for debug mode, slower
 ```
 
 ### Creating programs
