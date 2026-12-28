@@ -105,8 +105,8 @@ struct Emu {
   void tick_audio();
   void render();
 
-  void run_normal();
-  void run_debug();
+  bool run_normal();
+  bool run_debug();
 
   // the core for audio reads this portion
   std::atomic<uint64_t> audio_write_counter;
@@ -126,13 +126,16 @@ struct AudioCore {
   std::array<uint16_t, 77> emu_memory;
   uint64_t last_write_count = 0;
 
+  // constructor and initialization
   AudioCore(const Emu& emu) : emu(emu) {};
+  bool init();
 
   struct WvTblSynthChannel {
     std::array<float, 16> wavetable{};
     double volume = 0.0;
     double freq = 0.0;
-    double smoothness = 0.0;
+    bool noise = false;
+    bool smooth = false;
 
     // where in the wavetable it left off
     double phase = 0.0;
@@ -167,6 +170,10 @@ struct AudioCore {
 
   std::array<WvTblSynthChannel, 4> wvtbl_synth;
   std::array<FmSynthChannel, 4> fm_synth;
+
+  std::unique_ptr<SDL_AudioStream, SdlAudioStreamDeleter> audio_stream;
+
+  std::array<float, 200> buf;
 
   void read_emu(); // read from emulator core
   void decode();   // decode after reading
