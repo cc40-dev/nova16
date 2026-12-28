@@ -58,9 +58,11 @@ void AudioCore::decode() {
       channel.freq = emu_wvtbl[4] >> 8;
       channel.freq = 440 * std::pow(2.0, ((channel.freq / 2.0) - 69.0) / 12.0);
 
-      // volume and smoothness 0 to 1 scale
-      channel.volume = ((emu_wvtbl[4] & 0x00f0) >> 4) / 15.0;
-      channel.smoothness = (emu_wvtbl[4] & 0xf) / 15.0;
+      // volume 0 to 1 scale
+      channel.volume = ((emu_wvtbl[4] & 0x00fc) >> 2) / 63.0;
+
+      channel.smooth = emu_wvtbl[4] & 0b01;
+      channel.noise = emu_wvtbl[4] & 0b10;
     };
 
   auto get_fm = [](std::span<const uint16_t> emu_fm, FmSynthChannel& channel) {
