@@ -1,8 +1,8 @@
 0x001e - 0x0031 | 4 wavetable audio channels of 5 words each:
                   4 words for 4 bit depth wavetable with 16 steps
                     most significant 4 bit slice and word to least significant
-                  1 word split between 8 bit pitch, 4 bit volume, and 4 bit
-                  softness (that is in order of bits)
+                  1 word split between 8 bit pitch, 6 bit volume, and 2 1 bit
+                  toggles for noise and smoothness
 
 0x0032 - 0x0069 | 4 FM synthesis channels, 14 words each:
                     4 Operators per channel (3 words each):
