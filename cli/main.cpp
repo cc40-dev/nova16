@@ -36,11 +36,11 @@ std::string get_out(std::vector<std::string>& subargs) {
   return out;
 }
 
-void run_assembler(std::vector<std::string> subargs) {
+bool run_assembler(std::vector<std::string> subargs) {
   std::string out = get_out(subargs);
   if (subargs.size() != 1) {
     std::cerr << "Must choose one input file\n";
-    return;
+    return false;
   }
   std::string in = subargs[0];
   Assembler assembler{};
@@ -48,7 +48,7 @@ void run_assembler(std::vector<std::string> subargs) {
   assembler.input_path = in;
   if (!assembler.validate_input_file_name()) {
     std::cerr << "Invalid file name. file must end in .asm\n";
-    return;
+    return false;
   }
 
   if (out == "") {
@@ -61,25 +61,31 @@ void run_assembler(std::vector<std::string> subargs) {
     std::cerr << "Error:\n"
               << assembler.error_line << '\n'
               << assembler.error << '\n';
-    return;
+    return false;
   }
 
   if (!assembler.generate_binary()) {
     std::cerr << "Error:\n"
               << assembler.error_line << '\n'
               << assembler.error << '\n';
+    return false;
   }
+
+  return true;
 }
-void run_cart_creator(std::vector<std::string> subargs) {
+bool run_cart_creator(std::vector<std::string> subargs) {
   CartridgeCreator cart_creator;
   std::string out = get_out(subargs);
   cart_creator.output_path = out == "" ? "output.rom" : out;
   cart_creator.input_paths = subargs;
   if (!cart_creator.create()) {
     std::cerr << "Error:\n" << cart_creator.error << '\n';
+    return false;
   }
+  return true;
 }
-void run_emulator(std::vector<std::string> subargs) {
+
+bool run_emulator(std::vector<std::string> subargs) {
   Emu emulator{};
 
   const bool debug = std::ranges::contains(subargs, "-d");
@@ -92,22 +98,27 @@ void run_emulator(std::vector<std::string> subargs) {
               << "input_file.rom -d (order does not matter between these 2)\n"
               << "or\n"
               << "input_file.rom\n";
-    return;
+    return false;
   }
 
   // emulator outputs its own errors for these
   if (!emulator.init()) {
-    return;
+    return false;
   }
   if (!emulator.load_cart(subargs[0])) {
-    return;
+    return false;
   }
 
   if (debug) {
-    emulator.run_debug();
+    if (!emulator.run_debug()) {
+      return false;
+    }
   } else {
-    emulator.run_normal();
+    if (!emulator.run_normal()) {
+      return false;
+    }
   }
+  return true;
 }
 
 void print_usage() {
@@ -145,13 +156,19 @@ int main(int argc, char* argv[]) {
     print_usage();
     return 0;
   } else if (std::string(argv[1]) == "emulate") {
-    run_emulator(subargs);
+    if (!run_emulator(subargs)) {
+      return 1;
+    }
     return 0;
   } else if (std::string(argv[1]) == "assemble") {
-    run_assembler(subargs);
+    if (!run_assembler(subargs)) {
+      return 1;
+    }
     return 0;
   } else if (std::string(argv[1]) == "cartbuild") {
-    run_cart_creator(subargs);
+    if (!run_cart_creator(subargs)) {
+      return 1;
+    }
     return 0;
   }
 
