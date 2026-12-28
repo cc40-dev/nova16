@@ -1,9 +1,20 @@
 #include "emulator.hpp"
 #include <chrono>
+#include <iostream>
 #include <print>
+#include <thread>
 
-void Emu::run_debug() {
+bool Emu::run_debug() {
   using steady = std::chrono::steady_clock;
+
+  AudioCore audio_core_struct(*this);
+  if (!audio_core_struct.init()) {
+    std::cerr << "Could not initialize audio";
+    return false;
+  }
+
+  std::jthread audio_thread([&] { audio_core_struct.run(); });
+
   while (clock) {
     for (int i = 0; i < 4 && clock; i++) {
       tick_io();
@@ -23,4 +34,5 @@ void Emu::run_debug() {
     // four 240 Hz ticks make one 60 Hz frame
     render();
   }
+  return true;
 }
