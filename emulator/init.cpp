@@ -1,3 +1,4 @@
+#include "SDL3/SDL_audio.h"
 #include "emulator.hpp"
 #include <iostream>
 #include <random>
@@ -10,20 +11,14 @@ bool Emu::init() {
     return false;
   }
 
-  if (!load_bios()) {
+  if (!(load_bios() && load_font())) {
     SDL_Quit();
     return false;
   }
 
-  if (!load_font()) {
-    SDL_Quit();
-    return false;
-  }
-
-  // start at 3x so the 320x192 framebuffer is readable, but let the user
-  // resize freely; the renderer keeps the aspect ratio and integer scales.
+  // 3x integer scaling default, only integer scaling but 3x default
   window.reset(
-    SDL_CreateWindow("Nova16 Emulator", 960, 576, SDL_WINDOW_RESIZABLE));
+    SDL_CreateWindow("nova16 emulator", 960, 576, SDL_WINDOW_RESIZABLE));
   if (!window) {
     std::cerr << "Window creation failed: " << SDL_GetError() << "\n";
     SDL_Quit();
@@ -62,5 +57,16 @@ bool Emu::init() {
   // keep pixel art crisp when the framebuffer is scaled up
   SDL_SetTextureScaleMode(disp_texture.get(), SDL_SCALEMODE_NEAREST);
 
+  return true;
+}
+
+bool AudioCore::init() {
+  SDL_AudioSpec spec{SDL_AUDIO_F32, 1, 48000};
+  audio_stream.reset(SDL_OpenAudioDeviceStream(
+    SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK, &spec, nullptr, nullptr));
+  if (!audio_stream) {
+    return false;
+  }
+  SDL_ResumeAudioStreamDevice(audio_stream.get());
   return true;
 }
