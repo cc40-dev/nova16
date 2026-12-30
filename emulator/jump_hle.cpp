@@ -43,7 +43,6 @@ void Emu::font_bswitch(uint16_t banknum) {
     font[banknum].begin(), 128, memory.begin() + MemPositions::FontTable);
 }
 
-//  TODO: FINISH HLE and other jumpy stuff
 void Emu::jump(uint16_t addr) {
   // early exit if its just a regular jump
   if (!(addr >= 0x4800 && addr <= 0x67ff)) {
