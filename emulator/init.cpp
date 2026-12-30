@@ -68,5 +68,10 @@ bool AudioCore::init() {
     return false;
   }
   SDL_ResumeAudioStreamDevice(audio_stream.get());
+
+  for (auto& channel : wvtbl_synth) {
+    channel.random.seed(std::random_device{}());
+  }
+
   return true;
 }
