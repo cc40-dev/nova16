@@ -1,7 +1,5 @@
 #pragma once
 
-#include "SDL3/SDL_audio.h"
-#include "SDL3/SDL_video.h"
 #include <SDL3/SDL.h>
 #include <array>
 #include <atomic>
@@ -123,7 +121,7 @@ struct AudioCore {
   // ahhahhhakjslhdlkjhf im so funny (no im not)
 
   const Emu& emu;
-  std::array<uint16_t, 77> emu_memory;
+  std::array<uint16_t, 76> emu_memory;
   uint64_t last_write_count = 0;
 
   // constructor and initialization
@@ -139,6 +137,10 @@ struct AudioCore {
 
     // where in the wavetable it left off
     double phase = 0.0;
+
+    float move_forward();
+
+    Random random;
   };
 
   struct FmSynthChannel {
@@ -166,6 +168,8 @@ struct AudioCore {
     double freq = 0.0;
     int alg = 0;
     double volume = 0.0;
+
+    float move_forward();
   };
 
   std::array<WvTblSynthChannel, 4> wvtbl_synth;

@@ -1,8 +1,12 @@
 #include "emulator.hpp"
+#include <algorithm>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <thread>
 
 constexpr int AUDIO_MEM_SIZE = 76;
 
@@ -16,20 +20,27 @@ void Emu::tick_audio() {
   audio_write_counter++;
   for (int i = audio_start; i < audio_start + AUDIO_MEM_SIZE; i++) {
     int audio_i = i - audio_start;
-    audio_memory[audio_i] = memory[i];
+    audio_memory[audio_i].store(memory[i], std::memory_order_release);
   }
   audio_write_counter++;
   return;
 }
 
 void AudioCore::read_emu() {
-  while (last_write_count != emu.audio_write_counter ||
-         last_write_count % 2 == 1) {
-    last_write_count = emu.audio_write_counter;
-    for (int i = 0; i < AUDIO_MEM_SIZE; i++) {
-      emu_memory[i] = emu.audio_memory[i];
+  uint64_t before = 0;
+  uint64_t after = 0;
+  do
+  {
+    before = emu.audio_write_counter.load(std::memory_order_acquire);
+    if (before & 1u) {
+      continue;
     }
-  }
+    for (int i = 0; i < AUDIO_MEM_SIZE; i++) {
+      emu_memory[i] = emu.audio_memory[i].load(std::memory_order_relaxed);
+    }
+    after = emu.audio_write_counter.load(std::memory_order_acquire);
+  } while (before != after || after & 1u);
+  last_write_count = after;
 }
 
 // decode after seqlock
@@ -112,11 +123,75 @@ void AudioCore::decode() {
   }
 }
 
+float AudioCore::WvTblSynthChannel::move_forward() {
+  phase += freq / 3000.0;
+  phase = std::fmod(phase, 16.0);
+  if (noise) {
+    return volume * (static_cast<float>(random.next() % 16) - 8.0f) / 8.0f;
+  } else if (smooth) {
+    int first = static_cast<int>(phase);
+    int second = (first + 1) & 15;
+    double split = phase - first;
+    return volume *
+           (split * wavetable[second] + (1.0 - split) * wavetable[first]);
+  } else {
+    return volume * (wavetable[static_cast<int>(phase)]);
+  }
+}
+
+float AudioCore::FmSynthChannel::move_forward() {
+  // TODO:
+  // implement fm synth
+  return 0.0;
+}
+
 void AudioCore::run() {
+  using steady = std::chrono::steady_clock;
+
+  // this adds latency on purpose
+  // reason:
+  // audio is being computed every 1/240s for each audio frame
+  // each audio frame takes 1/240s to play.
+  // if audio frame finishes playing BEFORE next audio frame is computed, sudden
+  // momentary silence (bad).
+  // to fix this, add latency at the start so that there is some "leeway".
+  buf.fill(0.0f);
+  for (int i = 0; i < 6; ++i) {
+    SDL_PutAudioStreamData(
+      audio_stream.get(),
+      buf.data(),
+      static_cast<int>(buf.size() * sizeof(float)));
+  }
+
+  auto next_tick = steady::now();
+  constexpr auto tick_len = std::chrono::duration_cast<steady::duration>(
+    std::chrono::duration<double>(1.0 / 240.0));
+
   while (emu.clock) {
     read_emu();
     decode();
-    // TODO:
-    // finish this
+    for (int i = 0; i < 200; ++i) {
+      float frame = 0.0f;
+
+      for (auto& channel : wvtbl_synth) {
+        frame += channel.move_forward();
+      }
+      for (auto& channel : fm_synth) {
+        frame += channel.move_forward();
+      }
+
+      frame /= 4.0f;
+      frame = std::clamp(frame, -1.0f, 1.0f);
+
+      buf[i] = frame;
+    }
+
+    SDL_PutAudioStreamData(
+      audio_stream.get(),
+      buf.data(),
+      static_cast<int>(buf.size() * sizeof(float)));
+
+    next_tick += tick_len;
+    std::this_thread::sleep_until(next_tick);
   }
 }
