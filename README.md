@@ -73,7 +73,7 @@ In order of priority
 - Implement in logisim or verilog
 - Create custom compiled language
 
-## Operators, Registers, and Instructions
+## Registers, ISA, & Assembly
 
 ### Registers
 
@@ -133,6 +133,26 @@ Each instruction takes in one of 4 formats:
 | JAZ       | 11101  | JMP if A == 0                                        | imm    |
 | HLT       | 11110  | stop clock, stop everything                          | oponly |
 | NOP       | 11111  | Do nothing (gap)                                     | oponly |
+
+### Assembly 
+
+In Nova16 assembly, comments are done with ``;``.
+There are several directives. These include:
+
+- .padding: pads by an amount of words
+- .align: pads to align
+- .skip: skips ahead so that labels are treated relative to the skip. all .asm 
+  files should start with .skip 0x0800, because they start at the cartridge start
+- .include: includes a file as binary into the area
+- .number: include an arbitrary numbe
+
+All numbers for immediates accept -1024 to 2047, with negative inputs wrapping 
+around. Whether it is actually treated as negative or not depends on the 
+instruction. All instructions that can be feasibly accepting immediate as 
+signed, do accept it as signed.
+
+hex, bin, and dec format are allowed for numbers.
+
 
 ## Memory Mappings
 
@@ -225,7 +245,7 @@ Use JLR for these unless specified otherwise.
 | 6   | render_pixel           | render one pixel                                               | y_position, x_position, color                                                                                            | N/A                        |
 | 7   | render_hori_line       | render horizontal line and wraps up to display bank end        | y_position, x_position, color, length                                                                                    | N/A                        |
 | 8   | render_hori_given_addr | render_hori_line but with pre computed addr                    | addr, color, length                                                                                                      | N/A                        |
-| 9   | render_line            | use bresenhams line algorithm to render a line                 | y1_position, x1_position, color, y2_position, x2_position                                                                | N/A                        |
+| 9   | render_line            | use bresenhams line algorithm to render a line                 | y1_position, x1_position, color, y2_position, x2_position                                                                | N/A                        |:
 | 10  | render_tri             | render a tri, several modes                                    | y1_position, x1_position, color, y2_position, x2_position, y3_position, x3_position, mode (0 hollow, 1 full, 2 dithered) | N/A                        |
 | 11  | render_rect            |                                                                | y_position, x_position, color, y_size, x_size, mode (0 hollow, 1 full, 2 dithered)                                       | N/A                        |
 | 12  | render_circle          |                                                                | y_position, x_position, color, radius, mode (0 hollow, 1 full, 2 dithered)                                               | N/A                        |
