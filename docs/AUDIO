@@ -2,7 +2,7 @@
                   4 words for 4 bit depth wavetable with 16 steps.
                     most significant 4 bit slice and word to least.
                   1 word split between 8 bit freq, 6 bit volume, and 2 1 bit
-                  toggles for noise and smoothnessim n.
+                  toggles for noise and smoothness.
                   actual output freq is calculated using the MIDI formula, but
                   with extra half steps.
                   linear volume.
