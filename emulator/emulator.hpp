@@ -117,8 +117,6 @@ enum : int { OFF, ATK, DEC, SST, RLS };
 } // namespace EnvStage
 
 struct AudioCore {
-  // "AudioCore", because only the Audio Core does this stuff, get it?
-  // ahhahhhakjslhdlkjhf im so funny (no im not)
 
   const Emu& emu;
   std::array<uint16_t, 76> emu_memory;
@@ -149,15 +147,19 @@ struct AudioCore {
       double freq_mult = 0.5;
       double detune = 0.0;
       double volume = 0.0;
-      double atk = 0.0;
-      double dec = 0.0;
+      int atk = 0;
+      int dec = 0;
       double sst = 0.0;
-      double rls = 0.0;
+      int rls = 0;
       bool key_on = false;
+      bool last_key_on = false; // detect if key_on is newly on for atk
 
-      double phase = 0.0;     // where in the sine wave it left off
-      double env_level = 0.0; // volume modifier from atk/dec/sst/rls
+      double phase = 0.0;         // where in the sine wave it left off (cycles)
+      uint64_t time_from_key = 0; // the time passed since key_on flipped
+      double env_level = 0.0;     // volume modifier from atk/dec/sst/rls
       int env_stage = EnvStage::OFF;
+
+      float move_forward(float input, double base_freq);
     };
 
     std::array<FmOperator, 4> operators{};

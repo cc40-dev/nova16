@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <numbers>
 #include <span>
 #include <thread>
 
@@ -27,10 +28,9 @@ void Emu::tick_audio() {
 }
 
 void AudioCore::read_emu() {
-  uint64_t before = 0;
-  uint64_t after = 0;
-  do
-  {
+  uint64_t before;
+  uint64_t after;
+  do {
     before = emu.audio_write_counter.load(std::memory_order_acquire);
     if (before & 1u) {
       continue;
@@ -93,13 +93,23 @@ void AudioCore::decode() {
       fm_op.key_on = (w1 >> 1) & 0b1;
 
       // word 2
-      fm_op.atk = (w2 >> 11) / 31.0;
-      fm_op.dec = ((w2 >> 6) & 0b11111) / 31.0;
+      fm_op.atk = (w2 >> 11);
+      fm_op.dec = ((w2 >> 6) & 0b11111);
 
       // word 3
       // feedback for operator 4 done outside
       fm_op.sst = (w3 >> 12) / 15.0;
-      fm_op.rls = ((w3 >> 8) & 0b1111) / 15.0;
+      fm_op.rls = ((w3 >> 8) & 0b1111);
+
+      // curve atk, dec, rls
+      auto curve_time = [](int uncurved, int max) -> int {
+        double time = static_cast<double>(uncurved) / max;
+        time = 50.0 * std::pow(1920.0, time);
+        return std::max(1, static_cast<int>(std::lround(time)));
+      };
+      fm_op.atk = curve_time(fm_op.atk, 31);
+      fm_op.dec = fm_op.atk + curve_time(fm_op.dec, 31);
+      fm_op.rls = curve_time(fm_op.rls, 15);
     };
     for (int i = 0; i < 4; ++i) {
       get_fm_op(std::span(emu_fm).subspan(3 * i, 3), channel.operators[i]);
@@ -139,22 +149,143 @@ float AudioCore::WvTblSynthChannel::move_forward() {
   }
 }
 
+float AudioCore::FmSynthChannel::FmOperator::move_forward(
+  float input, double base_freq) {
+  using namespace EnvStage;
+  if (env_stage != EnvStage::OFF) {
+    ++time_from_key;
+  }
+
+  // handle env stage progression
+  // reset env_level to what it should be once it reaches a stage just in case
+  if (env_stage == ATK && time_from_key >= atk) {
+    env_level = 1.0;
+    env_stage = DEC;
+  } else if (env_stage == DEC && time_from_key >= dec) {
+    env_level = sst;
+    env_stage = SST;
+  } else if (env_stage == RLS && time_from_key >= rls) {
+    env_stage = OFF;
+    env_level = 0.0;
+  }
+
+  // handle key flip
+  if (key_on && !last_key_on) {
+    env_stage = ATK;
+    time_from_key = 0;
+    phase = 0.0;
+  } else if (!key_on && last_key_on && env_stage != OFF) {
+    env_stage = RLS;
+    time_from_key = 0;
+  }
+  last_key_on = key_on;
+
+  // move env_level forward.
+  if (env_stage == ATK) {
+    double time_left = static_cast<double>(atk - time_from_key);
+    double increment_left = 1.0 - env_level;
+    env_level += increment_left / time_left;
+  } else if (env_stage == DEC) {
+    double time_left = static_cast<double>(dec - time_from_key);
+    double decrement_left = env_level - sst;
+    env_level -= decrement_left / time_left;
+  } else if (env_stage == RLS) {
+    double time_left = static_cast<double>(rls - time_from_key);
+    env_level -= env_level / time_left;
+  }
+
+  // advance phase in cycles. detune is in cents.
+  constexpr double SAMPLE_RATE = 48000.0;
+  double detuned_mult = freq_mult * std::pow(2.0, detune / 1200.0);
+  phase += base_freq * detuned_mult / SAMPLE_RATE;
+  // wrap phase [0, 1)
+  phase -= std::floor(phase);
+
+  // 2 pi radians * (phase + input)
+  double wave = std::sin(2.0 * std::numbers::pi * (phase + input));
+  return static_cast<float>(wave * volume * env_level);
+}
+
 float AudioCore::FmSynthChannel::move_forward() {
-  // TODO:
-  // implement fm synth
-  return 0.0;
+
+  // op1 is the first carrier, op4 gets feedback.
+  auto& op1 = operators[0];
+  auto& op2 = operators[1];
+  auto& op3 = operators[2];
+  auto& op4 = operators[3];
+
+  // op4 self feedback. last stores op4's previous output.
+  float o4 = op4.move_forward(static_cast<float>(last * feedback), freq);
+  last = o4;
+
+  // outputs from each op besides op4 (already declared)
+  float o3 = 0.0f;
+  float o2 = 0.0f;
+  float o1 = 0.0f;
+
+  switch (alg) {
+  case 0: // 4 -> 3 -> 2 -> 1
+    o3 = op3.move_forward(o4, freq);
+    o2 = op2.move_forward(o3, freq);
+    o1 = op1.move_forward(o2, freq);
+    return static_cast<float>(o1 * volume);
+
+  case 1: // 4 -> 2, 3 -> 2, 2 -> 1
+    o3 = op3.move_forward(0.0f, freq);
+    o2 = op2.move_forward(static_cast<float>(o4 + o3), freq);
+    o1 = op1.move_forward(o2, freq);
+    return static_cast<float>(o1 * volume);
+
+  case 2: // 4 -> 1, 3 -> 2 -> 1
+    o3 = op3.move_forward(0.0f, freq);
+    o2 = op2.move_forward(o3, freq);
+    o1 = op1.move_forward(static_cast<float>(o2 + o4), freq);
+    return static_cast<float>(o1 * volume);
+
+  case 3: // 4 -> 3 -> 1, 2 -> 1
+    o3 = op3.move_forward(o4, freq);
+    o2 = op2.move_forward(0.0f, freq);
+    o1 = op1.move_forward(static_cast<float>(o2 + o3), freq);
+    return static_cast<float>(o1 * volume);
+
+  case 4: // 4 -> 1, 3 -> 2, 1 and 2 are carriers
+    o3 = op3.move_forward(0.0f, freq);
+    o2 = op2.move_forward(o3, freq);
+    o1 = op1.move_forward(o4, freq);
+    return static_cast<float>((o1 + o2) * volume);
+
+  case 5: // 4 -> all, all but 4 are carriers
+    o3 = op3.move_forward(o4, freq);
+    o2 = op2.move_forward(o4, freq);
+    o1 = op1.move_forward(o4, freq);
+    return static_cast<float>((o1 + o2 + o3) * volume);
+
+  case 6: // 4 -> 1, all but 4 are carriers
+    o3 = op3.move_forward(0.0f, freq);
+    o2 = op2.move_forward(0.0f, freq);
+    o1 = op1.move_forward(o4, freq);
+    return static_cast<float>((o1 + o2 + o3) * volume);
+
+  default: // its all carriers? always has been.
+    o3 = op3.move_forward(0.0f, freq);
+    o2 = op2.move_forward(0.0f, freq);
+    o1 = op1.move_forward(0.0f, freq);
+    return static_cast<float>((o1 + o2 + o3 + o4) * volume);
+  }
 }
 
 void AudioCore::run() {
   using steady = std::chrono::steady_clock;
 
-  // this adds latency on purpose
+  // NOTE:
+  // this adds latency on purpose.
   // reason:
-  // audio is being computed every 1/240s for each audio frame
+  // audio is being computed every 1/240s for each audio frame.
   // each audio frame takes 1/240s to play.
   // if audio frame finishes playing BEFORE next audio frame is computed, sudden
   // momentary silence (bad).
   // to fix this, add latency at the start so that there is some "leeway".
+  // this adds 25ms latency ((6 / 240) seconds).
   buf.fill(0.0f);
   for (int i = 0; i < 6; ++i) {
     SDL_PutAudioStreamData(
