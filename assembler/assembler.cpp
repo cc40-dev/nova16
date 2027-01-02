@@ -67,7 +67,7 @@ bool Assembler::collect_lines() {
     for (char c : line) {
       bool comment = false;
       switch (c) {
-      case '#':
+      case ';':
         comment = true;
         break;
       case ' ':

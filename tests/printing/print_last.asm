@@ -1,7 +1,7 @@
 .skip 0x0800
 loop:
 JL clear_screen
-LD 0x0004 # last key pressed
+LD 0x0004 ; last key pressed
 ST 0x0404
 CLR A
 NOT A
@@ -16,7 +16,7 @@ JMP loop
 
 
 clear_screen:
-# set param to color black and then call fill display with color
+; set param to color black and then call fill display with color
 CLR A
 ST 0x0401
 ADDI 0x48

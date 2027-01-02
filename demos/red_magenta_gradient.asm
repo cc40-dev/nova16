@@ -1,26 +1,15 @@
 .skip 0x0800
 
 # vars:
-# 0x0500 = 0xf800 : pure red
-# 0x0502 = current color
-# 0x0503 = 10 : width of each color strip
-# 0x0504 = 5 : width of each dither color strip
+# 0x0502 = current color, start at 0xf800 (pure red), move to magenta
 # 0x0506 = current rect x, start at 0
 
 # initialize vars
 ADDI 0xf8
 SHL 8
-ST 0x0500
 ST 0x0502
 CLR A
-ST 0x0501
 ST 0x0506
-ADDI 5
-ST 0x0504
-ADDI 5
-ST 0x0503
-
-CLR A
 
 # loop 32 times
 # how this works:
