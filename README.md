@@ -63,7 +63,6 @@ packaged together using the cartridge creator.
 
 In order of priority
 
-- Add audio (WIP)
 - Add downloadable release builds
 - Add UI to make this more accessible
 - Add Windows support
